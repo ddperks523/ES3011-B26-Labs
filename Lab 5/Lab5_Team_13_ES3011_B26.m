@@ -153,7 +153,7 @@ figure;
 tiledlayout(2,2);
 
 nexttile;
-stepplot(sys, 'b', 'LineWidth', 1.5); %plot ramp response
+stepplot(sys/s, 'b', 'LineWidth', 1.5); %plot ramp response
 title("Car Cruise-Control: Ramp Response w/ U=1500N");
 xlabel("Time (s)");
 ylabel("Amplitude y(t)");
