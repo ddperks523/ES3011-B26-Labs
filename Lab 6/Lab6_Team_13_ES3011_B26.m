@@ -17,19 +17,24 @@ k = 1.0; %spring constant [N/m]
 b = 0.5; %damping constant [N*s/m]
 F = 2; %input force [N]
 
-% Create PID Model
+% Create time array
+T = 2; %simulation time [s]
+dt = 0.01; %time step [s]
+t = 0:dt:T; %time array [t]
+
+% Initialize PID
 Kp = 350;
 Ki = 300;
 Kd = 50;
+coeffs = pid(Kp, Ki, Kd);
 
-model = pid(Kp, Ki, Kd);
-
-% Create transfer function
-G = 1/(m*s^2 + b*s + k);
-
+%Create open-loop transfer function
 num = 1; %numerator
 denom = [m b k]; %denominator
-sys = F*tf(num, denom); %create transfer function scaled for input
+OL = F*tf(num, denom); %transfer function scaled for input
+
+%create closed-loop unity feedback model
+CL = feedback(sys, 1); 
 
 % Create figure, start with first subplot of open-loop step response
 figure;
