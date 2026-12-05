@@ -26,141 +26,135 @@ t = 0:dt:T; %time array [t]
 Kp = 350;
 Ki = 300;
 Kd = 50;
-coeffs = pid(Kp, Ki, Kd);
+P = pid(Kp); %P controller only
+PiD = pid(Kp, Ki, Kd); %PID controller
 
 %Create open-loop transfer function
 num = 1; %numerator
 denom = [m b k]; %denominator
-OL = F*tf(num, denom); %transfer function scaled for input
+OL = tf(num, denom); %transfer function
 
 %create closed-loop unity feedback model
-CL = feedback(sys, 1); 
+CLP = feedback(OL*P, 1); %P controller only
+CLPID = feedback(OL*PiD, 1); %PID controller
 
 % Create figure, start with first subplot of open-loop step response
 figure;
-tiledlayout(2,2);
+tiledlayout(2,1);
 
 nexttile;
-stepplot(sys, 'b', 'LineWidth', 1.5);
-hold on;
-plot(transient.PeakTime, transient.Peak, 'Marker', 'square', 'MarkerFaceColor', 'r', 'MarkerSize', 8, 'Color', 'r'); %plot peak time + peak value which is final value + overshoot
-xline(transient.RiseTime, "Color", 'g', 'LineStyle', '--', 'LineWidth', 1.5); %plot rise time as a vertical line
-xline(transient.SettlingTime, "Color", 'm', 'LineStyle', '--', 'LineWidth', 1.5); %plot settling time as a vertical line
-title("Mass-Spring-Damper System: Step Response w/ F=2N and Transient Variables Shown");
+stepplot(F*OL, 'b', 'LineWidth', 1.5);
+title("Mass-Spring-Damper System: Open-Loop Step Response");
 xlabel("Time (s)");
 ylabel("Amplitude y(t)");
-legend("Step Response", "Peak Point at Peak Time tP", "Rise Time tR", "Settling Time tS", 'Location', 'southeast');
 
-% Convert transfer function to closed-loop PID model
-
-
-%Gather transient response data
-transient = stepinfo(sys, 'SettlingTimeThreshold', 0.02, 'RiseTimeLimits', [0 1]); %collect transient response info
-
-% Create figure, start with first subplot of open-loop step response
-figure;
-tiledlayout(2,2);
-
-nexttile;
-stepplot(sys, 'b', 'LineWidth', 1.5);
-hold on;
-plot(transient.PeakTime, transient.Peak, 'Marker', 'square', 'MarkerFaceColor', 'r', 'MarkerSize', 8, 'Color', 'r'); %plot peak time + peak value which is final value + overshoot
-xline(transient.RiseTime, "Color", 'g', 'LineStyle', '--', 'LineWidth', 1.5); %plot rise time as a vertical line
-xline(transient.SettlingTime, "Color", 'm', 'LineStyle', '--', 'LineWidth', 1.5); %plot settling time as a vertical line
-title("Mass-Spring-Damper System: Step Response w/ F=2N and Transient Variables Shown");
-xlabel("Time (s)");
-ylabel("Amplitude y(t)");
-legend("Step Response", "Peak Point at Peak Time tP", "Rise Time tR", "Settling Time tS", 'Location', 'southeast');
+transient = stepinfo(OL*F, 'SettlingTimeThreshold', 0.02, 'RiseTimeLimits', [0 1]);
 
 nexttile;
 axis([0 5 0 5]);
 axis off;
 transientProps = "Step Response Transient Properties (extracted from stepinfo)"+newline... 
-                  +"2% Settling Time t_s (seconds): "+num2str(transient.SettlingTime)+newline...
-                  +"Rise Time t_r (seconds): " + num2str(transient.RiseTime)+newline...
-                  +"Peak Time t_p (seconds): " + num2str(transient.PeakTime)+newline...
-                  +"Peak Value y(t_p): " + num2str(transient.Peak)+newline...
-                  +"Max Overshoot M_p (%): " +num2str(transient.Overshoot);
+    +"2% Settling Time t_s (seconds): "+num2str(transient.SettlingTime)+newline...
+    +"Rise Time t_r (seconds): " + num2str(transient.RiseTime)+newline...
+    +"Peak Time t_p (seconds): " + num2str(transient.PeakTime)+newline...
+    +"Peak Value y(t_p): " + num2str(transient.Peak)+newline...
+    +"Max Overshoot M_p (%): " +num2str(transient.Overshoot);
 text(1, 2, transientProps, ...
     'BackgroundColor', [1 1 1], ...
     'EdgeColor', [0 0 0]);
 grid on;
 hold off;
 
-%% RLC Circuit (Q2)
+% Create figure of P-controller closed-loop response
+figure;
+tiledlayout(2,1);
 
-% Create system properties and constants variables
-L = 5; %inductance [H]
-c = 300 * 10^(-6); %capacitance [F]
-R = 100; %resistance [ohm]
-V = 300; %input voltage [V]
-
-% Create transfer function
-num = 1; %numerator
-denom = [L R 1/c]; %denominator
-sys = V*tf(num, denom); %create transfer function scaled for input
+nexttile;
+stepplot(CLP, t, 'b', 'LineWidth', 1.5);
+title("Mass-Spring-Damper System: Closed-Loop Response w/ P-Controller");
+xlabel("Time (s)");
+ylabel("Amplitude y(t)");
 
 %Gather transient response data
-transient = stepinfo(sys, 'SettlingTimeThreshold', 0.02, 'RiseTimeLimits', [0 1]); %collect transient response info
-
-% Create figure with all three plots 
-figure;
-tiledlayout(2,2);
-
-nexttile;
-stepplot(sys/s, 'b', 'LineWidth', 1.5); %plot ramp response
-title("RLC Circuit: Ramp Response w/ V=300V");
-xlabel("Time (s)");
-ylabel("Amplitude y(t)");
-grid on;
-
-nexttile;
-impulseplot(sys, 'b', 'LineWidth', 1.5); %plot impulse response
-title("RLC Circuit: Impulse Response w/ V=300V");
-xlabel("Time (s)");
-ylabel("Amplitude y(t)");
-grid on;
-
-nexttile;
-stepplot(sys, 'b', 'LineWidth', 1.5); %plot step response 
-hold on;
-plot(transient.PeakTime, transient.Peak, 'Marker', 'square', 'MarkerFaceColor', 'r', 'MarkerSize', 8, 'Color', 'r'); %plot peak time + peak value which is final value + overshoot
-xline(transient.RiseTime, "Color", 'g', 'LineStyle', '--', 'LineWidth', 1.5); %plot rise time as a vertical line
-xline(transient.SettlingTime, "Color", 'm', 'LineStyle', '--', 'LineWidth', 1.5); %plot settling time as a vertical line
-title("RLC Circuit: Step Response w/ V=300V and Transient Variables Shown");
-xlabel("Time (s)");
-ylabel("Amplitude y(t)");
-legend("Step Response", "Peak Point at Peak Time tP", "Rise Time tR", "Settling Time tS", 'Location', 'southeast');
+transient = stepinfo(CLP, 'SettlingTimeThreshold', 0.02, 'RiseTimeLimits', [0 1]);
 
 nexttile;
 axis([0 5 0 5]);
 axis off;
 transientProps = "Step Response Transient Properties (extracted from stepinfo)"+newline... 
-                  +"2% Settling Time t_s (seconds): "+num2str(transient.SettlingTime)+newline...
-                  +"Rise Time t_r (seconds): " + num2str(transient.RiseTime)+newline...
-                  +"Peak Time t_p (seconds): " + num2str(transient.PeakTime)+newline...
-                  +"Peak Value y(t_p): " + num2str(transient.Peak)+newline...
-                  +"Max Overshoot M_p (%): " +num2str(transient.Overshoot);
+    +"2% Settling Time t_s (seconds): "+num2str(transient.SettlingTime)+newline...
+    +"Rise Time t_r (seconds): " + num2str(transient.RiseTime)+newline...
+    +"Peak Time t_p (seconds): " + num2str(transient.PeakTime)+newline...
+    +"Peak Value y(t_p): " + num2str(transient.Peak)+newline...
+    +"Max Overshoot M_p (%): " +num2str(transient.Overshoot);
 text(1, 2, transientProps, ...
     'BackgroundColor', [1 1 1], ...
     'EdgeColor', [0 0 0]);
 grid on;
 hold off;
 
-%% Cruise-Control Car (Q3)
+% Create figure of PID-controller closed-loop response
+figure;
+tiledlayout(2,1);
+
+nexttile;
+stepplot(CLPID, t, 'b', 'LineWidth', 1.5);
+title("Mass-Spring-Damper System: Closed-Loop Response w/ PID-Controller");
+xlabel("Time (s)");
+ylabel("Amplitude y(t)");
+
+%Gather transient response data
+transient = stepinfo(CLPID, 'SettlingTimeThreshold', 0.02, 'RiseTimeLimits', [0 1]);
+
+nexttile;
+axis([0 5 0 5]);
+axis off;
+transientProps = "Step Response Transient Properties (extracted from stepinfo)"+newline... 
+    +"2% Settling Time t_s (seconds): "+num2str(transient.SettlingTime)+newline...
+    +"Rise Time t_r (seconds): " + num2str(transient.RiseTime)+newline...
+    +"Peak Time t_p (seconds): " + num2str(transient.PeakTime)+newline...
+    +"Peak Value y(t_p): " + num2str(transient.Peak)+newline...
+    +"Max Overshoot M_p (%): " +num2str(transient.Overshoot);
+text(1, 2, transientProps, ...
+    'BackgroundColor', [1 1 1], ...
+    'EdgeColor', [0 0 0]);
+grid on;
+hold off;
+
+%% Cruise-Control Car (Q2)
 
 % Create system properties and constants variables
 m = 1500; %vehicle mass [kg]
 b = 50; %damping coefficient [N*s/m]
 U = 1500; %input force [N]
 
+% Create time array
+T = 200; %simulation time [s]
+dt = 0.1; %time step [s]
+t = 0:dt:T; %time array [t]
+
+% Initialize P
+KpA = pid(1);
+KpB = pid(10);
+KpC = pid(50);
+
 % Create transfer function
 num = 1; %numerator
 denom = [m b]; %denominator
-sys = U*tf(num, denom); %create transfer function scaled for input
+OL = tf(num, denom); %create transfer function scaled for input
+
+%create closed-loop unity feedback model
+CLPA = feedback(OL*KpA, 1); %P=1
+CLPB = feedback(OL*KpB, 1); %P=10
+CLPC = feedback(OL*KpC, 1); %P=50
 
 %Gather transient response data
 transient = stepinfo(sys, 'SettlingTimeThreshold', 0.02, 'RiseTimeLimits', [0 1]); %collect transient response info
+
+%Below code is lowkey not applicable for what the labdoc wants for this.
+%Use it as a reference only but for the cruise control you want a plot that
+%has step responses for K = 1, 10, 50, and another plot of final tuned PID
+%step response
 
 % Create figure with all three plots 
 figure;
@@ -206,7 +200,7 @@ text(1, 2, transientProps, ...
 grid on;
 hold off;
 
-%% Motor Position (Q4)
+%% Motor Position (Q3)
 
 % Create system properties and constants variables
 J = 3*10^(-6); %rotor moment of inertia [kg*m^2]
@@ -216,10 +210,25 @@ R = 5; %resistance [Ohm]
 L = 3*10^(-6); %inductance [H]
 V = 100; %input voltage [V]
 
+% Create time array
+T = 0.25; %simulation time [s]
+dt = 0.001; %time step [s]
+t = 0:dt:T; %time array [t]
+
+% Initialize P
+KpA = pid(1);
+KpB = pid(10);
+KpC = pid(50);
+
 % Create transfer function
 num = k; %numerator
 denom = [J*L (J*R+L*b) (R*b + K^2) 0]; %denominator
-sys = V*tf(num, denom); %create transfer function scaled for input
+OL = tf(num, denom); %create transfer function scaled for input
+
+%create closed-loop unity feedback model
+CLPA = feedback(OL*KpA, 1); %P=1
+CLPB = feedback(OL*KpB, 1); %P=10
+CLPC = feedback(OL*KpC, 1); %P=50
 
 %Gather transient response data
 transient = stepinfo(sys, 'SettlingTimeThreshold', 0.02, 'RiseTimeLimits', [0 1]); %collect transient response info
