@@ -12,9 +12,9 @@ s = tf('s');
 %% Mass-Spring-Damper System (Q1)
 
 % Create system properties and constants variables
-m = 5; %mass [Kg]
-k = 1.0; %spring constant [N/m]
-b = 0.5; %damping constant [N*s/m]
+m = 1; %mass [Kg]
+k = 10; %spring constant [N/m]
+b = 20; %damping constant [N*s/m]
 F = 2; %input force [N]
 
 % Create time array
@@ -126,7 +126,7 @@ hold off;
 % Create system properties and constants variables
 m = 1500; %vehicle mass [kg]
 b = 50; %damping coefficient [N*s/m]
-U = 1500; %input force [N]
+U = 10; %reference speed [m/s]
 
 % Create time array
 T = 200; %simulation time [s]
@@ -148,52 +148,72 @@ CLPA = feedback(OL*KpA, 1); %P=1
 CLPB = feedback(OL*KpB, 1); %P=10
 CLPC = feedback(OL*KpC, 1); %P=50
 
-%Gather transient response data
-transient = stepinfo(sys, 'SettlingTimeThreshold', 0.02, 'RiseTimeLimits', [0 1]); %collect transient response info
-
-%Below code is lowkey not applicable for what the labdoc wants for this.
-%Use it as a reference only but for the cruise control you want a plot that
-%has step responses for K = 1, 10, 50, and another plot of final tuned PID
-%step response
-
-% Create figure with all three plots 
+% Create figure with all three Kp values + transient response info for each
+% Kp value
 figure;
 tiledlayout(2,2);
 
 nexttile;
-stepplot(sys/s, 'b', 'LineWidth', 1.5); %plot ramp response
-title("Car Cruise-Control: Ramp Response w/ U=1500N");
-xlabel("Time (s)");
-ylabel("Amplitude y(t)");
-grid on;
-
-nexttile;
-impulseplot(sys, 'b', 'LineWidth', 1.5); %plot impulse response
-title("Car Cruise-Control: Impulse Response w/ U=1500N");
-xlabel("Time (s)");
-ylabel("Amplitude y(t)");
-grid on;
-
-nexttile;
-stepplot(sys, 'b', 'LineWidth', 1.5); %plot step response 
 hold on;
-plot(transient.PeakTime, transient.Peak, 'Marker', 'square', 'MarkerFaceColor', 'r', 'MarkerSize', 8, 'Color', 'r'); %plot peak time + peak value which is final value + overshoot
-xline(transient.RiseTime, "Color", 'g', 'LineStyle', '--', 'LineWidth', 1.5); %plot rise time as a vertical line
-xline(transient.SettlingTime, "Color", 'm', 'LineStyle', '--', 'LineWidth', 1.5); %plot settling time as a vertical line
-title("Car Cruise-Control: Step Response w/ U=1500N and Transient Variables Shown");
+stepplot(CLPA, t, 'b', 'LineWidth', 1.5); %plot ramp response
+stepplot(CLPB, t, 'g', 'LineWidth', 1.5); %plot ramp response
+stepplot(CLPC, t, 'r', 'LineWidth', 1.5); %plot ramp response
+title("Car Cruise-Control: Step-Responses with Varied K_p Values");
 xlabel("Time (s)");
 ylabel("Amplitude y(t)");
-legend("Step Response", "Peak Point at Peak Time tP", "Rise Time tR", "Settling Time tS", 'Location', 'southeast');
+legend("K_p = 1", "K_p = 10", "K_p = 50");
+grid on;
+hold off;
+
+%Gather transient response data
+transient = stepinfo(CLPA, 'SettlingTimeThreshold', 0.02, 'RiseTimeLimits', [0 1]); %collect transient response info
 
 nexttile;
 axis([0 5 0 5]);
 axis off;
-transientProps = "Step Response Transient Properties (extracted from stepinfo)"+newline... 
-                  +"2% Settling Time t_s (seconds): "+num2str(transient.SettlingTime)+newline...
-                  +"Rise Time t_r (seconds): " + num2str(transient.RiseTime)+newline...
-                  +"Peak Time t_p (seconds): " + num2str(transient.PeakTime)+newline...
-                  +"Peak Value y(t_p): " + num2str(transient.Peak)+newline...
-                  +"Max Overshoot M_p (%): " +num2str(transient.Overshoot);
+transientProps = "Step Response Transient Properties For K_p = 1"+newline... 
+    +"2% Settling Time t_s (seconds): "+num2str(transient.SettlingTime)+newline...
+    +"Rise Time t_r (seconds): " + num2str(transient.RiseTime)+newline...
+    +"Peak Time t_p (seconds): " + num2str(transient.PeakTime)+newline...
+    +"Peak Value y(t_p): " + num2str(transient.Peak)+newline...
+    +"Max Overshoot M_p (%): " +num2str(transient.Overshoot);
+text(1, 2, transientProps, ...
+    'BackgroundColor', [1 1 1], ...
+    'EdgeColor', [0 0 0]);
+grid on;
+hold off;
+
+
+%Gather transient response data
+transient = stepinfo(CLPB, 'SettlingTimeThreshold', 0.02, 'RiseTimeLimits', [0 1]); %collect transient response info
+
+nexttile;
+axis([0 5 0 5]);
+axis off;
+transientProps = "Step Response Transient Properties For K_p = 10"+newline... 
+    +"2% Settling Time t_s (seconds): "+num2str(transient.SettlingTime)+newline...
+    +"Rise Time t_r (seconds): " + num2str(transient.RiseTime)+newline...
+    +"Peak Time t_p (seconds): " + num2str(transient.PeakTime)+newline...
+    +"Peak Value y(t_p): " + num2str(transient.Peak)+newline...
+    +"Max Overshoot M_p (%): " +num2str(transient.Overshoot);
+text(1, 2, transientProps, ...
+    'BackgroundColor', [1 1 1], ...
+    'EdgeColor', [0 0 0]);
+grid on;
+hold off;
+
+%Gather transient response data
+transient = stepinfo(CLPC, 'SettlingTimeThreshold', 0.02, 'RiseTimeLimits', [0 1]); %collect transient response info
+
+nexttile;
+axis([0 5 0 5]);
+axis off;
+transientProps = "Step Response Transient Properties For K_p = 50"+newline... 
+    +"2% Settling Time t_s (seconds): "+num2str(transient.SettlingTime)+newline...
+    +"Rise Time t_r (seconds): " + num2str(transient.RiseTime)+newline...
+    +"Peak Time t_p (seconds): " + num2str(transient.PeakTime)+newline...
+    +"Peak Value y(t_p): " + num2str(transient.Peak)+newline...
+    +"Max Overshoot M_p (%): " +num2str(transient.Overshoot);
 text(1, 2, transientProps, ...
     'BackgroundColor', [1 1 1], ...
     'EdgeColor', [0 0 0]);
@@ -203,12 +223,11 @@ hold off;
 %% Motor Position (Q3)
 
 % Create system properties and constants variables
-J = 3*10^(-6); %rotor moment of inertia [kg*m^2]
-b = 3.5*10^(-6); %motor friction coefficient [N*s/m]
-K = 0.025; %electric force/motor torque coefficient [V/rad/sec]
-R = 5; %resistance [Ohm]
-L = 3*10^(-6); %inductance [H]
-V = 100; %input voltage [V]
+J = 3.23*10^(-6); %rotor moment of inertia [kg*m^2]
+b = 3.51*10^(-6); %motor friction coefficient [N*s/m]
+K = 0.0275; %electric force/motor torque coefficient [V/rad/sec]
+R = 4; %resistance [Ohm]
+L = 2.75*10^(-6); %inductance [H]
 
 % Create time array
 T = 0.25; %simulation time [s]
@@ -231,7 +250,7 @@ CLPB = feedback(OL*KpB, 1); %P=10
 CLPC = feedback(OL*KpC, 1); %P=50
 
 %Gather transient response data
-transient = stepinfo(sys, 'SettlingTimeThreshold', 0.02, 'RiseTimeLimits', [0 1]); %collect transient response info
+%transient = stepinfo(sys, 'SettlingTimeThreshold', 0.02, 'RiseTimeLimits', [0 1]); %collect transient response info
 
 % Create figure with all three plots 
 figure;
