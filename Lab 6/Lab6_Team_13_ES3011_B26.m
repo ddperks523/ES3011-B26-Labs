@@ -76,7 +76,7 @@ xlabel("Time (s)");
 ylabel("Amplitude y(t)");
 
 %Gather transient response data
-transient = stepinfo(CLP, 'SettlingTimeThreshold', 0.02, 'RiseTimeLimits', [0 1]);
+transient = stepinfo(CLP*F, 'SettlingTimeThreshold', 0.02, 'RiseTimeLimits', [0 1]);
 
 nexttile;
 axis([0 5 0 5]);
@@ -104,7 +104,7 @@ xlabel("Time (s)");
 ylabel("Amplitude y(t)");
 
 %Gather transient response data
-transient = stepinfo(CLPID, 'SettlingTimeThreshold', 0.02, 'RiseTimeLimits', [0 1]);
+transient = stepinfo(CLPID*F, 'SettlingTimeThreshold', 0.02, 'RiseTimeLimits', [0 1]);
 
 nexttile;
 axis([0 5 0 5]);
@@ -126,7 +126,7 @@ hold off;
 % Create system properties and constants variables
 m = 1500; %vehicle mass [kg]
 b = 50; %damping coefficient [N*s/m]
-U = 10; %reference speed [m/s]
+r = 10; %reference speed [m/s]
 
 % Create time array
 T = 200; %simulation time [s]
@@ -155,9 +155,9 @@ tiledlayout(2,2);
 
 nexttile;
 hold on;
-stepplot(CLPA, t, 'b', 'LineWidth', 1.5); %plot ramp response
-stepplot(CLPB, t, 'g', 'LineWidth', 1.5); %plot ramp response
-stepplot(CLPC, t, 'r', 'LineWidth', 1.5); %plot ramp response
+stepplot(CLPA*r, t, 'b', 'LineWidth', 1.5); %plot ramp response
+stepplot(CLPB*r, t, 'g', 'LineWidth', 1.5); %plot ramp response
+stepplot(CLPC*r, t, 'r', 'LineWidth', 1.5); %plot ramp response
 title("Car Cruise-Control: Step-Responses with Varied K_p Values");
 xlabel("Time (s)");
 ylabel("Amplitude y(t)");
@@ -166,7 +166,7 @@ grid on;
 hold off;
 
 %Gather transient response data
-transient = stepinfo(CLPA, 'SettlingTimeThreshold', 0.02, 'RiseTimeLimits', [0 1]); %collect transient response info
+transient = stepinfo(CLPA*r, 'SettlingTimeThreshold', 0.02, 'RiseTimeLimits', [0 1]); %collect transient response info
 
 nexttile;
 axis([0 5 0 5]);
@@ -185,7 +185,7 @@ hold off;
 
 
 %Gather transient response data
-transient = stepinfo(CLPB, 'SettlingTimeThreshold', 0.02, 'RiseTimeLimits', [0 1]); %collect transient response info
+transient = stepinfo(CLPB*r, 'SettlingTimeThreshold', 0.02, 'RiseTimeLimits', [0 1]); %collect transient response info
 
 nexttile;
 axis([0 5 0 5]);
@@ -203,7 +203,7 @@ grid on;
 hold off;
 
 %Gather transient response data
-transient = stepinfo(CLPC, 'SettlingTimeThreshold', 0.02, 'RiseTimeLimits', [0 1]); %collect transient response info
+transient = stepinfo(CLPC*r, 'SettlingTimeThreshold', 0.02, 'RiseTimeLimits', [0 1]); %collect transient response info
 
 nexttile;
 axis([0 5 0 5]);
@@ -219,6 +219,53 @@ text(1, 2, transientProps, ...
     'EdgeColor', [0 0 0]);
 grid on;
 hold off;
+
+tunerMax = pid(250, 100, 150); %start with maximum bounds for each coeff
+pidTuner(OL, tunerMax);
+
+tuned = pid(238.3977, 18.4611, 0);
+CLtuned = feedback(OL*tuned, 1);
+CLtunedMax = feedback(OL*tunerMax, 1);
+
+figure;
+tiledlayout(2,1);
+
+nexttile;
+hold on;
+stepplot(CLtuned*r, t, 'b', 'LineWidth', 1.5); 
+stepplot(CLtunedMax*r, t, 'g', 'LineWidth', 1.5); 
+title("Car Cruise-Control: Step-Responses with Max Allowed vs Optimal Tuning PID Coefficients");
+xlabel("Time (s)");
+ylabel("Amplitude y(t)");
+legend("Tuned Coefficients", "Max Coefficients");
+grid on;
+hold off;
+
+%Gather transient response data
+transientTuned = stepinfo(CLtuned*r, 'SettlingTimeThreshold', 0.02, 'RiseTimeLimits', [0 1]); %collect transient response info
+transientMax = stepinfo(CLtunedMax*r, 'SettlingTimeThreshold', 0.02, 'RiseTimeLimits', [0 1]); %collect transient response info
+
+nexttile;
+axis([0 5 0 5]);
+axis off;
+transientProps = "Step Response Transient Properties For Max PID Coefficients"+newline... 
+    +"2% Settling Time t_s (seconds): "+num2str(transientMax.SettlingTime)+newline...
+    +"Rise Time t_r (seconds): " + num2str(transientMax.RiseTime)+newline...
+    +"Peak Time t_p (seconds): " + num2str(transientMax.PeakTime)+newline...
+    +"Peak Value y(t_p): " + num2str(transientMax.Peak)+newline...
+    +"Max Overshoot M_p (%): " +num2str(transientMax.Overshoot)+newline ...
+    +"Step Response Transient Properties For Tuned"+newline... 
+    +"2% Settling Time t_s (seconds): "+num2str(transientTuned.SettlingTime)+newline...
+    +"Rise Time t_r (seconds): " + num2str(transientTuned.RiseTime)+newline...
+    +"Peak Time t_p (seconds): " + num2str(transientTuned.PeakTime)+newline...
+    +"Peak Value y(t_p): " + num2str(transientTuned.Peak)+newline...
+    +"Max Overshoot M_p (%): " +num2str(transientTuned.Overshoot);
+text(1, 2, transientProps, ...
+    'BackgroundColor', [1 1 1], ...
+    'EdgeColor', [0 0 0]);
+grid on;
+hold off;
+
 
 %% Motor Position (Q3)
 
