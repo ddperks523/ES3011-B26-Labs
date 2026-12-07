@@ -301,21 +301,7 @@ CLPC = feedback(OL*KpC, 1); %P=50
 
 % Create figure with all three plots 
 figure;
-tiledlayout(2,2);
-
-nexttile;
-stepplot(sys/s, 'b', 'LineWidth', 1.5); %plot ramp response
-title("Motor Position: Ramp Response w/ V=100V");
-xlabel("Time (s)");
-ylabel("Amplitude y(t)");
-grid on;
-
-nexttile;
-impulseplot(sys, 'b', 'LineWidth', 1.5); %plot impulse response
-title("Motor Position: Impulse Response w/ V=100V");
-xlabel("Time (s)");
-ylabel("Amplitude y(t)");
-grid on;
+tiledlayout(2,1);
 
 nexttile;
 stepplot(sys, 'b', 'LineWidth', 1.5); %plot step response 
@@ -342,3 +328,10 @@ text(1, 2, transientProps, ...
     'EdgeColor', [0 0 0]);
 grid on;
 hold off;
+
+%% This is variable definitions for the Simulink model of Q2
+m = 1500;
+b = 50;
+u = 100;
+Kp = 800;
+Ki = 40;
