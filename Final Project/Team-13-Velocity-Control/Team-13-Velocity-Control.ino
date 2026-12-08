@@ -27,8 +27,8 @@ SimpleSmartMotor wheelRight(Wire,0x0B);
 float Kp = 1.0;
 float Ki = 1.0;
 float Kd = 1.0;
-float currLeft = 0.0;
-float currRight = 0.0;
+float currLeft = 0.0; //current velocity of left wheel
+float currRight = 0.0; //current velocity of right wheel
 
 //to drive along a linear path, count the amount of times you need to 
 void drive(float distance){ //input of distance in meters
@@ -52,8 +52,8 @@ void turn(float angleTurn){
 }
 
 void stop(){ //stop the  motors
-  wheelLeft.home();
-  wheelLeft.home();
+  wheelLeft.write_rpm(0);
+  wheelLeft.write_rpm(0);
 }
 
 void setup() {
