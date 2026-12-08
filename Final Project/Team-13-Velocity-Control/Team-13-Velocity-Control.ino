@@ -22,13 +22,18 @@ float wheelDiameter = (7.0)/100.0;
 float trackWidth = (11.5)/100.0;
 float carLength = (19.5)/100.0;
 
-//pins and constants for motor
-SimpleSmartMotor wheelLeft(Wire,0x0A);
-SimpleSmartMotor wheelRight(Wire,0x0B);
-float Kp = 1.0;
-float Ki = 1.0;
-float Kd = 1.0;
+//define left motor + related parameters
+SimpleSmartMotor wheelLeft(Wire,0x0B);
+float KpL = 5.0;
+float KiL = 2.0;
+float KdL = 1.0;
 float currLeft = 0.0; //current velocity of left wheel
+
+//define right motor + related parameters
+SimpleSmartMotor wheelRight(Wire,0x0A);
+float KpR = 5.0;
+float KiR = 2.0;
+float KdR = 1.0;
 float currRight = 0.0; //current velocity of right wheel
 
 //to drive along a linear path, count the amount of times you need to 
@@ -62,8 +67,8 @@ void setup() {
   Wire.begin(); // Init master i2c device
   wheelLeft.begin(); 
   wheelRight.begin();
-  wheelLeft.tune_vel_pid(Kp, Ki, Kd); //Set position controller gains
-  wheelRight.tune_vel_pid(Kp, Ki, Kd); //Set position controller gains
+  wheelLeft.tune_vel_pid(KpL, KiL, KdL); //Set velocity controller gains
+  wheelRight.tune_vel_pid(KpR, KiR, KdR); //Set velocity controller gains
 
   delay(2000);
 }

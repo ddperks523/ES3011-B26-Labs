@@ -1,16 +1,5 @@
 #include <Arduino.h>
-#include <args_set_pid_gains.h>
-#include <args_set_return_mode.h>
-#include <args_write_target.h>
-#include <control_modes.h>
-#include <feedback.h>
-#include <pid_gains.h>
-#include <return_modes.h>
 #include <simplesmartmotor.h>
-#include <smc_header.h>
-#include <smcop.h>
-#include <simplesmartmotor.h>
-#include <Servo.h>
 #include <Wire.h>
 
 #define MAX_DISTANCE 1.0 //will never need to travel more than 1 meter
@@ -21,14 +10,23 @@ float wheelDiameter = (7.0)/100.0;
 float trackWidth = (11.5)/100.0;
 float carLength = (19.5)/100.0;
 
-//pins and constants for motor
-SimpleSmartMotor wheelLeft(Wire,0x0A);
-SimpleSmartMotor wheelRight(Wire,0x0B);
-float Kp = 1.0;
-float Ki = 1.0;
-float Kd = 1.0;
-float currLeft = 0.0; //current angular position of left motor
-float currRight = 0.0; //current angular position of right motor
+//define left motor + related parameters
+SimpleSmartMotor wheelLeft(Wire,0x0B);
+float KpL = 5.5;
+float KiL = 0.5;
+float KdL = 1.5;
+float currLeft = 0.0; //current position of left wheel
+float goalLeft = 0.0;
+
+//define right motor + related parameters
+SimpleSmartMotor wheelRight(Wire,0x0A);
+float KpR = 1.5;
+float KiR = 0.5;
+float KdR = 3.5;
+float currRight = 0.0; //current position of right wheel
+float goalRight = 0.0;
+
+float tolerance = 100.0;
 
 //to drive along a linear path, count the amount of times you need to 
 void drive(float distance){ //input of distance in meters
@@ -37,8 +35,10 @@ void drive(float distance){ //input of distance in meters
   currLeft = wheelLeft.read_feedback();
   currRight = wheelRight.read_feedback(); 
   //move wheels
-  wheelLeft.write_angle(currLeft + rotations*360.0);
-  wheelLeft.write_angle(currRight + rotations*360.0);
+  goalLeft = currLeft + rotations*360.0;
+  goalRight = currRight - rotations*360.0;
+  wheelLeft.write_angle(goalLeft);
+  wheelRight.write_angle(goalRight);
 }
 
 void turn(float angleTurn){
@@ -47,13 +47,31 @@ void turn(float angleTurn){
   currLeft = wheelLeft.read_feedback();
   currRight = wheelRight.read_feedback(); 
   //move wheels
-  wheelLeft.write_angle(currLeft + rotations*360.0);
-  wheelLeft.write_angle(currRight - rotations*360.0);
+  goalLeft = currLeft + rotations*360.0;
+  goalRight = currRight + rotations*360.0;
+  wheelLeft.write_angle(goalLeft);
+  wheelRight.write_angle(goalRight);
 }
 
 void stop(){ //stop the  motors
   wheelLeft.home();
-  wheelLeft.home();
+  wheelRight.home();
+}
+
+bool checkReached(){
+  return (abs(wheelLeft.read_feedback() - goalLeft) < tolerance && abs(wheelRight.read_feedback() - goalRight) < tolerance);
+}
+
+void printWheelStats(){
+  Serial.print("Left Goal: ");
+  Serial.print(goalLeft);
+  Serial.print(" | Left Current: ");
+  Serial.println(wheelLeft.read_feedback());
+
+  Serial.print("Right Goal: ");
+  Serial.print(goalRight);
+  Serial.print(" | Right Current: ");
+  Serial.println(wheelRight.read_feedback());
 }
 
 void setup() {
@@ -62,24 +80,33 @@ void setup() {
 
   Wire.begin(); // Init master i2c device
   wheelLeft.begin(); 
+  wheelLeft.tune_pos_pid(KpL, KiL, KdL); //Set position controller gains
+  
   wheelRight.begin();
-  wheelLeft.tune_pos_pid(Kp, Ki, Kd); //Set position controller gains
-  wheelRight.tune_pos_pid(Kp, Ki, Kd); //Set position controller gains
+  wheelRight.tune_pos_pid(KpR, KiR, KdR); //Set position controller gains
 
-  delay(2000);
+  delay(3000);
+
+  //first 1m leg
+  Serial.println("Step 1: Driving 1.0m forward...");
+  drive(MAX_DISTANCE);
+  executeStepAndWait();
+
+  //180-degree turn
+  Serial.println("Step 2: Turning 180 degrees...");
+  turn(MAX_ANGLE);
+  executeStepAndWait();
+
+  //second 1m leg back
+  Serial.println("Step 3: Driving 1.0m back...");
+  drive(MAX_DISTANCE);
+  executeStepAndWait();
+
+  Serial.println("Sequence finished.");
 }
 
 void loop() {
-  Serial.println("Driving forward");
-  drive(MAX_DISTANCE); //first 1m leg
-  stop();
 
-  turn(MAX_ANGLE); // 180-deg turn
-  stop();
-
-  Serial.println("Driving back to home");
-  drive(MAX_DISTANCE); //second 1m leg
-  stop();
-
-  exit(0);
+  printWheelStats();
+  delay(20);
 }
