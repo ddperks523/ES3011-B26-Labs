@@ -15,11 +15,12 @@
 
 #define MAX_DISTANCE 1.0 //will never need to travel more than 1 meter
 #define MAX_ANGLE 180 //will never need to turn more than 180 degrees
+#define RPM 5 //will never go higher than 5 RPM
 
-//vehicle proportions, in cm
-float wheelDiameter = 7.0;
-float trackWidth = 11.5;
-float carLength = 19.5;
+//vehicle proportions, in m
+float wheelDiameter = (7.0)/100.0;
+float trackWidth = (11.5)/100.0;
+float carLength = (19.5)/100.0;
 
 //pins and constants for motor
 SimpleSmartMotor wheelLeft(Wire,0x0A);
@@ -32,23 +33,21 @@ float currRight = 0.0; //current velocity of right wheel
 
 //to drive along a linear path, count the amount of times you need to 
 void drive(float distance){ //input of distance in meters
-  float rotations = distance/(wheelDiameter * PI);
-  //get current motor positions
-  currLeft = wheelLeft.read_feedback();
-  currRight = wheelRight.read_feedback(); 
-  //move wheels
-  wheelLeft.write_angle(currLeft + rotations*360.0);
-  wheelLeft.write_angle(currRight + rotations*360.0);
+  initTime =  millis();
+  while ((wheelDiameter*PI*RPM)*((millis()-initTime)/1000)) < distance{ //while the travelled distance is less than the desired distance
+    wheelLeft.write_rpm(RPM);
+    wheelLeft.write_rpm(RPM);
+  }
+  stop();
 }
 
 void turn(float angleTurn){
-  float rotations = (trackWidth/wheelDiameter) * (angleTurn/360.0);
-  //get current motor positions
-  currLeft = wheelLeft.read_feedback();
-  currRight = wheelRight.read_feedback(); 
-  //move wheels
-  wheelLeft.write_angle(currLeft + rotations*360.0);
-  wheelLeft.write_angle(currRight - rotations*360.0);
+  initTime =  millis();
+  while (360*RPM*((millis()-initTime)/1000)) < angleTurn{ //while the traveled turn angle is less than the desired turn angle
+    wheelLeft.write_rpm(RPM);
+    wheelLeft.write_rpm(-RPM);
+  }
+  stop();
 }
 
 void stop(){ //stop the  motors

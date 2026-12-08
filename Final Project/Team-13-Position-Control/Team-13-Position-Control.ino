@@ -16,10 +16,10 @@
 #define MAX_DISTANCE 1.0 //will never need to travel more than 1 meter
 #define MAX_ANGLE 180 //will never need to turn more than 180 degrees
 
-//vehicle proportions, in cm
-float wheelDiameter = 7.0;
-float trackWidth = 11.5;
-float carLength = 19.5;
+//vehicle proportions, in m
+float wheelDiameter = (7.0)/100.0;
+float trackWidth = (11.5)/100.0;
+float carLength = (19.5)/100.0;
 
 //pins and constants for motor
 SimpleSmartMotor wheelLeft(Wire,0x0A);
