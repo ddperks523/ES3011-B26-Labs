@@ -26,7 +26,8 @@ float KdR = 3.5;
 float currRight = 0.0; //current position of right wheel
 float goalRight = 0.0;
 
-float tolerance = 100.0;
+float TOLERANCE = 100.0; //angle tolerance
+unsigned long TIMESTEP = 10000; //timeout, in ms
 
 //to drive along a linear path, count the amount of times you need to 
 void drive(float distance){ //input of distance in meters
@@ -58,17 +59,31 @@ void stop(){ //stop the  motors
   wheelRight.home();
 }
 
+void waitForCompletion(unsigned long timestep){ //blocking timer to allow us allow motors to reach goal position
+  unsigned long start = millis();
+    while ((millis() - start) < timestep) {
+      //printWheelStats();
+      if (checkReached()) {
+        Serial.println("goal reached!");
+        delay(200);
+        return;
+      }
+      delay(20);
+    }
+    Serial.println("moving on... ");
+}
+
 bool checkReached(){
-  return (abs(wheelLeft.read_feedback() - goalLeft) < tolerance && abs(wheelRight.read_feedback() - goalRight) < tolerance);
+  return (abs(wheelLeft.read_feedback() - goalLeft) < TOLERANCE && abs(wheelRight.read_feedback() - goalRight) < TOLERANCE);
 }
 
 void printWheelStats(){
   Serial.print("Left Goal: ");
   Serial.print(goalLeft);
   Serial.print(" | Left Current: ");
-  Serial.println(wheelLeft.read_feedback());
+  Serial.print(wheelLeft.read_feedback());
 
-  Serial.print("Right Goal: ");
+  Serial.print(" || Right Goal: ");
   Serial.print(goalRight);
   Serial.print(" | Right Current: ");
   Serial.println(wheelRight.read_feedback());
@@ -88,25 +103,25 @@ void setup() {
   delay(3000);
 
   //first 1m leg
-  Serial.println("Step 1: Driving 1.0m forward...");
+  Serial.println("driving 1m forward...");
   drive(MAX_DISTANCE);
-  executeStepAndWait();
+  waitForCompletion(TIMESTEP);
 
   //180-degree turn
-  Serial.println("Step 2: Turning 180 degrees...");
+  Serial.println("turning 180 degrees...");
   turn(MAX_ANGLE);
-  executeStepAndWait();
+  waitForCompletion(TIMESTEP);
 
   //second 1m leg back
-  Serial.println("Step 3: Driving 1.0m back...");
+  Serial.println("driving 1m back...");
   drive(MAX_DISTANCE);
-  executeStepAndWait();
+  waitForCompletion(TIMESTEP);
 
-  Serial.println("Sequence finished.");
+  Serial.println("sequence finished!");
 }
 
 void loop() {
 
   printWheelStats();
-  delay(20);
+  // delay(20);
 }
