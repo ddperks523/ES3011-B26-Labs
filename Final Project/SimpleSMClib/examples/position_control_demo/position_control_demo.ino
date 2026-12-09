@@ -2,7 +2,7 @@
 #include <Wire.h>
 #include <simplesmartmotor.h>
 
-SimpleSmartMotor motor(Wire,0x0A); // Declare motor object
+SimpleSmartMotor motor(Wire,0x0B); // Declare motor object
 
 float target_angle=360.0f * 5; // Set target angle [deg]
 
@@ -13,7 +13,7 @@ void setup() {
     Wire.begin(); // Init master i2c device
     motor.begin(); // Init smartmotor
     
-    motor.tune_pos_pid(1.0f,0.0f,0.0f); //  Set position controller gains
+    motor.tune_pos_pid(120.0f,120.0f,20.0f); //  Set position controller gains
     
     delay(5000); // Wait for 5 seconds
 
