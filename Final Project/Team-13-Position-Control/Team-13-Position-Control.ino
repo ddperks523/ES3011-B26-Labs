@@ -9,28 +9,17 @@
 #include <feedback.h>
 #include <args_set_pid_gains.h>
 
-#include <args_write_target.h>
-#include <smcop.h>
-#include <simplesmartmotor.h>
-#include <return_modes.h>
-#include <pid_gains.h>
-#include <control_modes.h>
-#include <args_set_return_mode.h>
-#include <smc_header.h>
-#include <feedback.h>
-#include <args_set_pid_gains.h>
-
 #include <Arduino.h>
 #include <simplesmartmotor.h>
 #include <Wire.h>
 
 #define MAX_DISTANCE 1.0 //will never need to travel more than 1 meter
 #define MAX_ANGLE 180 //will never need to turn more than 180 degrees
-
-//vehicle proportions, in m
-float wheelDiameter = (7.0)/100.0;
-float trackWidth = (11.5)/100.0;
-float carLength = (19.5)/100.0;
+#define TOLERANCE 20.0 //angle tolerance
+#define TIMESTEP 10000 //timeout, in ms
+#define D (7.0)/100.0 // wheel diameter
+#define W (11.5)/100.0 //track width
+#define L (19.5)/100.0 //length of vehicle
 
 //define left motor + related parameters
 SimpleSmartMotor wheelLeft(Wire,0x0B);
@@ -47,9 +36,6 @@ float KiR = 0.1;
 float KdR = 1.0;
 float currRight = 0.0; //current position of right wheel
 float goalRight = 0.0;
-
-float TOLERANCE = 20.0; //angle tolerance
-unsigned long TIMESTEP = 10000; //timeout, in ms
 
 //velocity debugging
 float currTime = 0.0;
@@ -68,7 +54,7 @@ float rightAvg;
 
 //to drive along a linear path, count the amount of times you need to 
 void drive(float distance){ //input of distance in meters
-  float rotations = distance/(wheelDiameter * PI);
+  float rotations = distance/(D*PI);
     Serial.println(rotations);
   //get current motor positions
   currLeft = wheelLeft.read_feedback();
@@ -85,7 +71,7 @@ void drive(float distance){ //input of distance in meters
 }
 
 void turn(float angleTurn){
-  float rotations = (trackWidth/wheelDiameter) * (angleTurn/360.0);
+  float rotations = (W/D) * (angleTurn/360.0);
   //Serial.println(rotations);
   //get current motor positions
   currLeft = wheelLeft.read_feedback();
@@ -117,7 +103,7 @@ void waitForCompletion(unsigned long timestep){ //blocking timer to allow us all
 }
 
 bool checkReached(){
-  return (fabs(wheelLeft.read_feedback() - goalLeft) < TOLERANCE && fabs(wheelRight.read_feedback() - goalRight) < TOLERANCE);
+  return (fabs(wheelLeft.read_feedback() - goalLeft) < TOLERANCE) && (fabs(wheelRight.read_feedback() - goalRight) < TOLERANCE);
 }
 
 void printWheelStats(){

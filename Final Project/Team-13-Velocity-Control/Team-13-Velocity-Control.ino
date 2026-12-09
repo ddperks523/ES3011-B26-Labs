@@ -4,8 +4,15 @@
 
 #define MAX_DISTANCE 1.0 //will never need to travel more than 1 meter
 #define MAX_ANGLE 180 //will never need to turn more than 180 degrees
-#define MAX_RPM 50.0 //maximum wheel speed
+#define MAX_RPM 40.0 //maximum wheel speed
 #define MIN_RPM 1.0 //minimum wheel speed
+#define RAMP_RATE //slope of ramp
+#define T_STEADY //time velocity will be steady at max velocity
+#define T_RAMP //time velocity will be ramping up/down
+#define TOLERANCE = 2.0; //RPM tolerance
+#define D = (7.0)/100.0 // wheel diameter
+#define W = (11.5)/100.0 //track width
+#define L = (19.5)/100.0 //length of vehicle
 
 //vehicle proportions, in m
 float wheelDiameter = (7.0)/100.0;
@@ -27,13 +34,6 @@ float KiR = 0.5;
 float KdR = 3.5;
 float currRight = 0.0; //current position of right wheel
 float goalRight = 0.0;
-
-float TOLERANCE = 2.0; //RPM tolerance
-unsigned long TIMESTEP = 10000; //timeout, in ms
-
-//Trapezoidal profile parameters
-float RAMP_SLOPE = 4.0; // acceleration & deceleration rate [RPM/s]
-unsigned long CONTROL_PERIOD = 20;
 
 float trapRPM(float elapsedSec, float revs, float maxRpm, float accelRpmS) { //RPM calculation based on trapezoidal profile
   float a = accelRpmS/60.0;  // rev/s^2
