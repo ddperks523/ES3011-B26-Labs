@@ -22,15 +22,15 @@ float currRight = 0.0; //current position of right wheel
 float goalRight = 0.0;
 
 //Position PID coefficients
-float KpL = 20.5;
-float KiL = 5.0;
-float KdL = 0.0;
+float KpL = 120.0;
+float KiL = 120.0;
+float KdL = 20.0;
 
 
 //Position PID coefficients
 float KpR = 20.5;
-float KiR = 5.0;
-float KdR = 0.0;
+float KiR = 30.0;
+float KdR = 0.1;
 
 //velocity debugging
 float currTime = 0.0;
@@ -149,7 +149,7 @@ void setup() {
   wheelLeft.begin(); 
   wheelLeft.tune_pos_pid(KpL, KiL, KdL); //Set position controller gains
   
-  wheelRight.begin();
+  wheelRight.begin(); 
   wheelRight.tune_pos_pid(KpL, KiL, KdL); //Set position controller gains
 
   delay(3000);
