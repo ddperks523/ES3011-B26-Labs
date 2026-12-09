@@ -5,8 +5,8 @@
 #define MAX_DISTANCE 1.0 //will never need to travel more than 1 meter
 #define MAX_ANGLE 180 //will never need to turn more than 180 degrees
 #define MAX_RPM 30.0 //maximum wheel speed in RPM
-#define MIN_RPM 10.0 //minimum wheel speed in RPM
-#define RAMP_RATE 0.5 //absolute value of slope of RPM (RPM/sec)
+#define MIN_RPM 5.0 //minimum wheel speed in RPM
+#define RAMP_RATE 2.0 //absolute value of slope of RPM (RPM/sec)
 #define D 0.07 // wheel diameter in m
 #define W 0.115 //track width
 #define L 0.195 //length of vehicle
@@ -117,7 +117,7 @@ void move(float leftRevs, float rightRevs) {
 //to drive along a linear path, count the amount of times you need to 
 void drive(float distance){
   float rotations = distance/(D*PI);
-  move(revs, -revs);
+  move(rotations, -rotations);
 }
 
 void turn(float angleTurn){
