@@ -32,12 +32,12 @@ float goalLeft = 0.0;
 //define right motor + related parameters
 SimpleSmartMotor wheelRight(Wire,0x0A);
 float KpR = 20.5;
-float KiR = 0.1;
-float KdR = 1.0;
+float KiR = 1.0;
+float KdR = 2.0;
 float currRight = 0.0; //current position of right wheel
 float goalRight = 0.0;
 
-float TOLERANCE = 20.0; //angle tolerance
+float TOLERANCE = 15.0; //angle tolerance
 unsigned long TIMESTEP = 10000; //timeout, in ms
 
 //velocity debugging
