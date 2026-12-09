@@ -5,7 +5,7 @@
 #define MAX_DISTANCE 1.0 //will never need to travel more than 1 meter
 #define MAX_ANGLE 180 //will never need to turn more than 180 degrees
 #define MAX_RPM 40.0 //maximum wheel speed
-#define MIN_RPM 1.0 //minimum wheel speed
+#define MIN_RPM 5.0 //minimum wheel speed
 #define RAMP_RATE 5.0 //absolute value of slope of RPM ramp
 // #define T_STEADY //time velocity will be steady at max velocity
 // #define T_RAMP //time velocity will be ramping up/down
@@ -30,57 +30,83 @@ float KdR = 0.1;
 float currRight = 0.0; //current position of right wheel
 float goalRight = 0.0;
 
-float trapRPMCalc(float elapsedSec, float revs, float maxRPM, float accelRPMs) { //RPM calculation based on how long into the trapezoidal velocity profile
-  float a = accelRPMs/60.0; //rev/s^2
-  float vMax = maxRPM/60.0; //rev/s
-  float rampRevs = (vMax*vMax)/a;
+struct VelocityProfile {
+  float tRamp; //time to ramp up/dpwm
+  float tCruise; //time for constant rpm
+  float tTotal; //total time
+  float peakRPM; //maxRPM
+};
 
-  // Use triangular profile if revs is too short to reach maxRpm
+VelocityProfile veloProfileBuild(float revs, float maxRPM, float accelRPMs){ //construct the velocity profile
+  float a = accelRPMs/60.0; // rev/s^2
+  float vMax = maxRPM/60.0; // rev/s
+  float rampRevs = (vMax * vMax)/a;
+
+  VelocityProfile prof;
   if (revs < rampRevs) {
-    vMax = sqrtf(revs * a);
-    rampRevs = revs;
+    // Triangular profile when distance is too short to reach maxRPM
+    float vPeak = sqrtf(revs * a);
+    prof.peakRPM = vPeak * 60.0;
+    prof.tRamp = vPeak/a;
+    prof.tCruise = 0.0;
+    prof.tTotal = 2.0*prof.tRamp;
+  } else {
+    // Trapezoidal profile
+    prof.peakRPM = maxRPM;
+    prof.tRamp = vMax/a;
+    prof.tCruise = (revs - rampRevs)/vMax;
+    prof.tTotal = 2.0 * prof.tRamp + prof.tCruise;
   }
+  return prof;
+}
 
-  float tRamp = vMax/a;
-  float tCruise = (revs - rampRevs)/vMax;
-  float tTotal = 2.0 * tRamp + tCruise;
-
-  if (elapsedSec <= 0.0 || elapsedSec >= tTotal){
+float evalProfile(float elapsedSec, const VelocityProfile &prof) {
+  if (elapsedSec <= 0.0 || elapsedSec >= prof.tTotal) {
     return 0.0;
   }
-  if (elapsedSec < tRamp){
-    return (vMax * 60.0) * (elapsedSec / tRamp);
+
+  //evaluate RPM based on where in profile motion is in
+  float rawRPM = 0.0;
+  if (elapsedSec < prof.tRamp) {
+    rawRPM = prof.peakRPM * (elapsedSec/prof.tRamp);
+  } else if (elapsedSec < prof.tRamp + prof.tCruise) {
+    rawRPM = prof.peakRPM;
+  } else {
+    float decelElapsed = elapsedSec - prof.tRamp - prof.tCruise;
+    float fracRemaining = 1.0 - (decelElapsed / prof.tRamp);
+    rawRPM = prof.peakRPM * (fracRemaining > 0.0 ? fracRemaining : 0.0);
   }
-  if (elapsedSec < tRamp + tCruise){
-    return vMax * 60.0;
+  // Clamp RPM value
+  if (rawRPM > 0.0 && rawRPM < MIN_RPM) {
+    return (MIN_RPM < prof.peakRPM) ? MIN_RPM : prof.peakRPM;
   }
-  return (vMax * 60.0) * (1.0 - (elapsedSec - tRamp - tCruise) / tRamp);
+  return rawRPM;
 }
 
 void move(float leftRevs, float rightRevs) {
   float maxRevs = max(abs(leftRevs), abs(rightRevs));
-  if (maxRevs < (10^(-5))) return;
-
-  float a = RAMP_RATE/60.0;
-  float vMax = MAX_RPM/60.0;
-  float rampRevs = (maxRevs < (vMax*vMax)/a) ? maxRevs : (vMax*vMax)/a;
-  float peakRPM = (maxRevs < (vMax*vMax)/a) ? sqrt(maxRevs*a)*60.0 : MAX_RPM;
-  float tRamp = (peakRPM/60.0)/a;
-  float tCruise = (maxRevs-rampRevs)/(peakRPM/60.0);
-  float tTotal = 2.0 * tRamp + tCruise;
+  VelocityProfile prof = veloProfileBuild(maxRevs, MAX_RPM, RAMP_RATE);
+  if ((prof.tTotal <= 0.0) || (maxRevs < pow(10, -5))) {
+    stop();
+    return;
+  }
 
   float lScale = leftRevs/maxRevs;
   float rScale = rightRevs/maxRevs;
 
-  unsigned long start = millis();
+  unsigned long startMs = millis();
   while (true) {
-    float t = (millis() - start)/1000.0;
-    if (t >= tTotal) break;
-    float rpm = trapRPMCalc(t, maxRevs, MAX_RPM, RAMP_RATE);
-    wheelLeft.write_rpm(rpm * lScale);
-    wheelRight.write_rpm(rpm * rScale);
+    float tSec = (millis() - startMs)/1000.0;
+    if (tSec >= prof.tTotal) {
+      break;
+    }
+
+    float RPM = evalProfile(tSec, prof);
+    wheelLeft.write_rpm(RPM * lScale);
+    wheelRight.write_rpm(RPM * rScale);
     delay(20);
   }
+
   stop();
   delay(150);
 }
@@ -98,7 +124,7 @@ void turn(float angleTurn){
 
 void stop(){ //stop the  motors
   wheelLeft.write_rpm(0);
-  wheelLeft.write_rpm(0);
+  wheelRight.write_rpm(0);
 }
 
 void printWheelStats(){
