@@ -15,16 +15,20 @@
 SimpleSmartMotor wheelLeft(Wire,0x0B);
 float currLeft = 0.0; //current velocity of left wheel
 float goalLeft = 0.0; //goal velocity of left wheel
+//Velocity PID coefficients
+float KpL = 10.0;
+float KiL = 60.0;
+float KdL = 0.0;
 
 //define right motor + related parameters
 SimpleSmartMotor wheelRight(Wire,0x0A);
 float currRight = 0.0; //current velocity of right wheel
 float goalRight = 0.0; //goal velocity of right wheel
-
 //Velocity PID coefficients
-float Kp = 10.0;
-float Ki = 45.0;
-float Kd = 0.0;
+float KpR = 10.0;
+float KiR = 60.0;
+float KdR = 0.0;
+
 
 struct VelocityProfile {
   float tRamp; //time to ramp up/dpwm

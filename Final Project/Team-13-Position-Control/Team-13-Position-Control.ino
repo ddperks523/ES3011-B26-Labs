@@ -4,7 +4,8 @@
 
 #define MAX_DISTANCE 1.0 //will never need to travel more than 1 meter
 #define MAX_ANGLE 180.0 //will never need to turn more than 180 degrees
-#define TOLERANCE 15.0 //angle tolerance
+#define TOLERANCE 15.0 //linear drive tolerance
+#define ANG_TOLERANCE 8.0 //angle tolerance
 #define D 0.07 // wheel diameter in m
 #define W 0.115 //track width
 #define L 0.195 //length of vehicle
@@ -90,7 +91,7 @@ void turn(float angleTurn){
    
   //move wheels
   goalLeft = currLeft + rotations*360.0 + 15;
-  goalRight = currRight - rotations*360.0 - 15; //compensating for observed constant 10.0 position offset
+  goalRight = currRight + rotations*360.0 - 15; //compensating for observed constant 10.0 position offset
 
   //offset signage calc
   leftSign = goalLeft/abs(goalLeft);
@@ -109,11 +110,11 @@ void stop(){ //stop the  motors
   wheelRight.home();
 }
 
-void waitForCompletion(unsigned long timestep){ //blocking timer to allow us allow motors to reach goal position
+void waitForCompletion(unsigned long timestep, bool isTurning){ //blocking timer to allow us allow motors to reach goal position
   unsigned long start = millis();
     while ((millis() - start) < timestep) {
       printWheelStats();
-      if (checkReached()) {
+      if (checkReached(isTurning)) {
         Serial.println("goal reached!");
         Serial.print("Left diff: "); Serial.print(goalLeft - wheelLeft.read_feedback());
         Serial.print(" || Right diff: "); Serial.println(goalRight - wheelRight.read_feedback());
@@ -127,8 +128,12 @@ void waitForCompletion(unsigned long timestep){ //blocking timer to allow us all
     Serial.println("timed out, moving on... ");
 }
 
-bool checkReached(){
-  return (fabs(wheelLeft.read_feedback() - goalLeft) < TOLERANCE) && (fabs(wheelRight.read_feedback() - goalRight) < TOLERANCE);
+bool checkReached(bool isTurning){
+  if (isTurning){
+    return (fabs(wheelLeft.read_feedback() - goalLeft) < ANG_TOLERANCE) && (fabs(wheelRight.read_feedback() - goalRight) < ANG_TOLERANCE);
+  } else{
+    return (fabs(wheelLeft.read_feedback() - goalLeft) < TOLERANCE) && (fabs(wheelRight.read_feedback() - goalRight) < TOLERANCE);
+  }
 }
 
 void printWheelStats(){
@@ -182,19 +187,19 @@ void setup() {
   //first 1m leg
   Serial.println("driving 1m forward...");
   drive(MAX_DISTANCE);
-  waitForCompletion(TIMESTEP);
+  waitForCompletion(TIMESTEP, false);
   //stop();
 
   //180-degree turn
   Serial.println("turning 180 degrees...");
   turn(MAX_ANGLE);
-  waitForCompletion(TIMESTEP);
+  waitForCompletion(TIMESTEP, true);
   //stop();
 
   //second 1m leg back
   Serial.println("driving 1m back...");
   drive(MAX_DISTANCE);
-  waitForCompletion(TIMESTEP);
+  waitForCompletion(TIMESTEP, false);
   //stop();
 
   Serial.println("sequence finished!");

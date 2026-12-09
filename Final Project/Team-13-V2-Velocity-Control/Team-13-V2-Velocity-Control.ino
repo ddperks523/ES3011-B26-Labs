@@ -14,7 +14,7 @@ SimpleSmartMotor wheelLeft(Wire,0x0B);
 float currLeft = 0.0; //current velocity of left wheel
 float goalLeft = 0.0; //goal velocity of left wheel
 float KpL = 10.0;
-float KiL = 45.0;
+float KiL = 60.0;
 float KdL = 0.0;
 
 //define right motor + related parameters
@@ -22,7 +22,7 @@ SimpleSmartMotor wheelRight(Wire,0x0A);
 float currRight = 0.0; //current velocity of right wheel
 float goalRight = 0.0; //goal velocity of right wheel
 float KpR = 10.0;
-float KiR = 45.0;
+float KiR = 60.0;
 float KdR = 0.0;
 
 unsigned long initTime = 0;
@@ -31,7 +31,7 @@ void drive(float distance){
   initTime =  millis();
   while (((D*PI*(RPM/60.0))*((millis()-initTime)/1000.0)) < distance) { //while the travelled distance is less than the desired distance
     wheelLeft.write_rpm(RPM);
-    wheelRight.write_rpm(RPM);
+    wheelRight.write_rpm(-RPM);
     //printWheelStats();
   }
   stop();
@@ -41,7 +41,7 @@ void turn(float angleTurn){
   initTime =  millis();
   while (((((RPM/60.0)*D*360.0)/W)*((millis()-initTime)/1000.0)) < angleTurn) { //while the traveled turn angle is less than the desired turn angle
     wheelLeft.write_rpm(RPM);
-    wheelRight.write_rpm(-RPM);
+    wheelRight.write_rpm(RPM);
     //printWheelStats();
   }
   stop();
