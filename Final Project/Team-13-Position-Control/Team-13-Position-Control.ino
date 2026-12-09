@@ -1,14 +1,3 @@
-#include <args_write_target.h>
-#include <smcop.h>
-#include <simplesmartmotor.h>
-#include <return_modes.h>
-#include <pid_gains.h>
-#include <control_modes.h>
-#include <args_set_return_mode.h>
-#include <smc_header.h>
-#include <feedback.h>
-#include <args_set_pid_gains.h>
-
 #include <Arduino.h>
 #include <simplesmartmotor.h>
 #include <Wire.h>
@@ -24,19 +13,18 @@ unsigned long TIMESTEP = 5000; //timeout, in ms; mostly a failsafe, with good tu
 
 //define left motor + related parameters
 SimpleSmartMotor wheelLeft(Wire,0x0B);
-float KpL = 20.5;
-float KiL = 1.0;
-float KdL = 2.0;
 float currLeft = 0.0; //current position of left wheel
 float goalLeft = 0.0;
 
 //define right motor + related parameters
 SimpleSmartMotor wheelRight(Wire,0x0A);
-float KpR = 20.5;
-float KiR = 1.0;
-float KdR = 2.0;
 float currRight = 0.0; //current position of right wheel
 float goalRight = 0.0;
+
+//Position PID coefficients
+float Kp = 20.5;
+float Ki = 5.0;
+float Kd = 0.0;
 
 //velocity debugging
 float currTime = 0.0;
@@ -153,10 +141,10 @@ void setup() {
 
   Wire.begin(); // Init master i2c device
   wheelLeft.begin(); 
-  wheelLeft.tune_pos_pid(KpL, KiL, KdL); //Set position controller gains
+  wheelLeft.tune_pos_pid(Kp, Ki, Kd); //Set position controller gains
   
   wheelRight.begin();
-  wheelRight.tune_pos_pid(KpR, KiR, KdR); //Set position controller gains
+  wheelRight.tune_pos_pid(Kp, Ki, Kd); //Set position controller gains
 
   delay(3000);
 

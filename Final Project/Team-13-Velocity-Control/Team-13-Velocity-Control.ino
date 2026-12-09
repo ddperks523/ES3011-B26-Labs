@@ -4,28 +4,27 @@
 
 #define MAX_DISTANCE 1.0 //will never need to travel more than 1 meter
 #define MAX_ANGLE 180 //will never need to turn more than 180 degrees
-#define MAX_RPM 40.0 //maximum wheel speed in RPM
+#define MAX_RPM 30.0 //maximum wheel speed in RPM
 #define MIN_RPM 10.0 //minimum wheel speed in RPM
-#define RAMP_RATE 3.0 //absolute value of slope of RPM (RPM/sec)
+#define RAMP_RATE 0.5 //absolute value of slope of RPM (RPM/sec)
 #define D 0.07 // wheel diameter in m
 #define W 0.115 //track width
 #define L 0.195 //length of vehicle
 
 //define left motor + related parameters
 SimpleSmartMotor wheelLeft(Wire,0x0B);
-float KpL = 8.0;
-float KiL = 2.0;
-float KdL = 0.2;
 float currLeft = 0.0; //current velocity of left wheel
 float goalLeft = 0.0; //goal velocity of left wheel
 
 //define right motor + related parameters
 SimpleSmartMotor wheelRight(Wire,0x0A);
-float KpR = 3.0;
-float KiR = 3.5;
-float KdR = 0.6;
 float currRight = 0.0; //current velocity of right wheel
 float goalRight = 0.0; //goal velocity of right wheel
+
+//Velocity PID coefficients
+float Kp = 10.0;
+float Ki = 45.0;
+float Kd = 0.0;
 
 struct VelocityProfile {
   float tRamp; //time to ramp up/dpwm
@@ -113,13 +112,13 @@ void move(float leftRevs, float rightRevs) {
 
 //to drive along a linear path, count the amount of times you need to 
 void drive(float distance){
-  float revs = distance/(PI*D);
+  float rotations = distance/(D*PI);
   move(revs, -revs);
 }
 
 void turn(float angleTurn){
-  float revs = (0.5*W*(angleTurn*PI/180.0))/(PI*D);
-  move(revs, revs);
+  float rotations = (W/D)*(angleTurn/360.0);
+  move(rotations, rotations);
 }
 
 void stop(){ //stop the  motors
