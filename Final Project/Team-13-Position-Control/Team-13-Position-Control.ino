@@ -22,9 +22,15 @@ float currRight = 0.0; //current position of right wheel
 float goalRight = 0.0;
 
 //Position PID coefficients
-float Kp = 20.5;
-float Ki = 5.0;
-float Kd = 0.0;
+float KpL = 20.5;
+float KiL = 5.0;
+float KdL = 0.0;
+
+
+//Position PID coefficients
+float KpR = 20.5;
+float KiR = 5.0;
+float KdR = 0.0;
 
 //velocity debugging
 float currTime = 0.0;
@@ -141,10 +147,10 @@ void setup() {
 
   Wire.begin(); // Init master i2c device
   wheelLeft.begin(); 
-  wheelLeft.tune_pos_pid(Kp, Ki, Kd); //Set position controller gains
+  wheelLeft.tune_pos_pid(KpL, KiL, KdL); //Set position controller gains
   
   wheelRight.begin();
-  wheelRight.tune_pos_pid(Kp, Ki, Kd); //Set position controller gains
+  wheelRight.tune_pos_pid(KpL, KiL, KdL); //Set position controller gains
 
   delay(3000);
 
@@ -174,7 +180,7 @@ void setup() {
 
 void loop() {
 
-  //printWheelStats();
-  // delay(20);
+  printWheelStats();
+   delay(20);
 
 }
