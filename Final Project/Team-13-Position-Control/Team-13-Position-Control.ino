@@ -8,7 +8,7 @@
 #define D 0.07 // wheel diameter in m
 #define W 0.115 //track width
 #define L 0.195 //length of vehicle
-unsigned long TIMESTEP = 5000; //timeout, in ms; mostly a failsafe, with good tuning this should never be hit
+unsigned long TIMESTEP = 8000; //timeout, in ms; mostly a failsafe, with good tuning this should never be hit
 
 
 //define left motor + related parameters
@@ -95,7 +95,7 @@ void waitForCompletion(unsigned long timestep){ //blocking timer to allow us all
     }
     Serial.print("Left diff: "); Serial.print(goalLeft - wheelLeft.read_feedback());
     Serial.print(" || Right diff: "); Serial.println(goalRight - wheelRight.read_feedback());
-    Serial.println("moving on... ");
+    Serial.println("timed out, moving on... ");
 }
 
 bool checkReached(){
