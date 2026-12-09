@@ -26,7 +26,7 @@ float KdR = 3.5;
 float currRight = 0.0; //current position of right wheel
 float goalRight = 0.0;
 
-float TOLERANCE = 100.0; //angle tolerance
+float TOLERANCE = 50.0; //angle tolerance
 unsigned long TIMESTEP = 10000; //timeout, in ms
 
 //to drive along a linear path, count the amount of times you need to 
@@ -106,22 +106,25 @@ void setup() {
   Serial.println("driving 1m forward...");
   drive(MAX_DISTANCE);
   waitForCompletion(TIMESTEP);
+  stop();
 
   //180-degree turn
   Serial.println("turning 180 degrees...");
   turn(MAX_ANGLE);
   waitForCompletion(TIMESTEP);
+  stop();
 
   //second 1m leg back
   Serial.println("driving 1m back...");
   drive(MAX_DISTANCE);
   waitForCompletion(TIMESTEP);
+  stop();
 
   Serial.println("sequence finished!");
+  stop();
 }
 
 void loop() {
-
   printWheelStats();
-  // delay(20);
+  delay(20);
 }
