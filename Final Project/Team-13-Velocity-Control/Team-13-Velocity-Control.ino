@@ -37,8 +37,8 @@ struct VelocityProfile {
   float peakRPM; //maxRPM
 };
 
-VelocityProfile veloProfileBuild(float revs, float maxRPM, float accelRPMs){ //construct the velocity profile
-  float a = accelRPMs/60.0; // rev/s^2
+VelocityProfile veloProfileBuild(float revs, float maxRPM, float accel){ //construct the velocity profile
+  float a = accel/60.0; // rev/s^2
   float vMax = maxRPM/60.0; // rev/s
   float rampRevs = (vMax * vMax)/a;
 
