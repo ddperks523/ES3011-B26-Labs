@@ -4,15 +4,12 @@
 
 #define MAX_DISTANCE 1.0 //will never need to travel more than 1 meter
 #define MAX_ANGLE 180 //will never need to turn more than 180 degrees
-#define MAX_RPM 40.0 //maximum wheel speed
-#define MIN_RPM 10.0 //minimum wheel speed
-#define RAMP_RATE 3.0 //absolute value of slope of RPM ramp
-// #define T_STEADY //time velocity will be steady at max velocity
-// #define T_RAMP //time velocity will be ramping up/down
-// #define TOLERANCE = 2.0; //RPM tolerance
-#define D (7.0)/100.0 // wheel diameter
-#define W (11.5)/100.0 //track width
-#define L (19.5)/100.0 //length of vehicle
+#define MAX_RPM 40.0 //maximum wheel speed in RPM
+#define MIN_RPM 10.0 //minimum wheel speed in RPM
+#define RAMP_RATE 3.0 //absolute value of slope of RPM (RPM/sec)
+#define D 0.07 // wheel diameter in m
+#define W 0.115 //track width
+#define L 0.195 //length of vehicle
 
 //define left motor + related parameters
 SimpleSmartMotor wheelLeft(Wire,0x0B);
@@ -91,8 +88,8 @@ void move(float leftRevs, float rightRevs) {
     return;
   }
 
-  float lScale = leftRevs/maxRevs;
-  float rScale = rightRevs/maxRevs;
+  float lScale = leftRevs/maxRevs; //effectively 1
+  float rScale = rightRevs/maxRevs; //effectivel 1
 
   unsigned long startMs = millis();
   while (true) {

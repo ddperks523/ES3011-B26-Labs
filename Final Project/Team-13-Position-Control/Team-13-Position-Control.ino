@@ -14,12 +14,13 @@
 #include <Wire.h>
 
 #define MAX_DISTANCE 1.0 //will never need to travel more than 1 meter
-#define MAX_ANGLE 180 //will never need to turn more than 180 degrees
+#define MAX_ANGLE 180.0 //will never need to turn more than 180 degrees
+#define TOLERANCE 15.0 //angle tolerance
+#define D 0.07 // wheel diameter in m
+#define W 0.115 //track width
+#define L 0.195 //length of vehicle
+unsigned long TIMESTEP = 5000; //timeout, in ms; mostly a failsafe, with good tuning this should never be hit
 
-//vehicle proportions, in m
-float wheelDiameter = (7.0)/100.0;
-float trackWidth = (11.5)/100.0;
-float carLength = (19.5)/100.0;
 
 //define left motor + related parameters
 SimpleSmartMotor wheelLeft(Wire,0x0B);
@@ -36,9 +37,6 @@ float KiR = 1.0;
 float KdR = 2.0;
 float currRight = 0.0; //current position of right wheel
 float goalRight = 0.0;
-
-float TOLERANCE = 15.0; //angle tolerance
-unsigned long TIMESTEP = 10000; //timeout, in ms
 
 //velocity debugging
 float currTime = 0.0;
@@ -57,25 +55,28 @@ float rightAvg;
 
 //to drive along a linear path, count the amount of times you need to 
 void drive(float distance){ //input of distance in meters
-  float rotations = distance/(wheelDiameter * PI);
+  float rotations = distance/(D*PI);
     Serial.println(rotations);
   //get current motor positions
   currLeft = wheelLeft.read_feedback();
   currRight = wheelRight.read_feedback(); 
   //move wheels
-  goalLeft = currLeft + rotations*360.0;
-  goalRight = currRight - rotations*360.0;
-    Serial.print("Left Goal:"); Serial.println(goalLeft);
-    Serial.print("Left Current:"); Serial.println(currLeft);
-    Serial.print("Right Goal:"); Serial.println(goalRight);
-    Serial.print("Right Current:"); Serial.println(currRight);
+  goalLeft = currLeft + rotations*360.0 + 10.0;
+  goalRight = currRight - rotations*360.0 - 10.0; //compensating for observed constant 10.0 position offset 
+
+  Serial.print("Left Goal: ");
+  Serial.print(goalLeft);
+
+  Serial.print(" || Right Goal: ");
+  Serial.println(goalRight);
+
   wheelLeft.write_angle(goalLeft);
   wheelRight.write_angle(goalRight);
 }
 
 void turn(float angleTurn){
-  float rotations = (trackWidth/wheelDiameter) * (angleTurn/360.0);
-  //Serial.println(rotations);
+  float rotations = (W/D)*(angleTurn/360.0);
+  Serial.println(rotations);
   //get current motor positions
   currLeft = wheelLeft.read_feedback();
   currRight = wheelRight.read_feedback(); 
@@ -94,21 +95,23 @@ void stop(){ //stop the  motors
 void waitForCompletion(unsigned long timestep){ //blocking timer to allow us allow motors to reach goal position
   unsigned long start = millis();
     while ((millis() - start) < timestep) {
-      printWheelStats();
+      //printWheelStats();
       if (checkReached()) {
         Serial.println("goal reached!");
-        Serial.print("Left diff: "); Serial.print(goalLeft - presentLeft);
-        Serial.print(" || Right diff: "); Serial.println(goalRight - presentRight);
+        Serial.print("Left diff: "); Serial.print(goalLeft - wheelLeft.read_feedback());
+        Serial.print(" || Right diff: "); Serial.println(goalRight - wheelRight.read_feedback());
         delay(200);
         return;
       }
       delay(20);
     }
+    Serial.print("Left diff: "); Serial.print(goalLeft - wheelLeft.read_feedback());
+    Serial.print(" || Right diff: "); Serial.println(goalRight - wheelRight.read_feedback());
     Serial.println("moving on... ");
 }
 
 bool checkReached(){
-  return (fabs(wheelLeft.read_feedback() - goalLeft) < TOLERANCE && fabs(wheelRight.read_feedback() - goalRight) < TOLERANCE);
+  return (fabs(wheelLeft.read_feedback() - goalLeft) < TOLERANCE) && (fabs(wheelRight.read_feedback() - goalRight) < TOLERANCE);
 }
 
 void printWheelStats(){
@@ -163,19 +166,19 @@ void setup() {
   Serial.println("driving 1m forward...");
   drive(MAX_DISTANCE);
   waitForCompletion(TIMESTEP);
-  stop();
+  //stop();
 
   //180-degree turn
   Serial.println("turning 180 degrees...");
   turn(MAX_ANGLE);
   waitForCompletion(TIMESTEP);
-  stop();
+  //stop();
 
   //second 1m leg back
   Serial.println("driving 1m back...");
   drive(MAX_DISTANCE);
   waitForCompletion(TIMESTEP);
-  stop();
+  //stop();
 
   Serial.println("sequence finished!");
   stop();
