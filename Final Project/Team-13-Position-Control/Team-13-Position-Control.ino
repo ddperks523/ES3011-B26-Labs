@@ -28,9 +28,9 @@ float KdL = 20.0;
 
 
 //Position PID coefficients
-float KpR = 20.5;
-float KiR = 30.0;
-float KdR = 0.1;
+float KpR = 120.0;
+float KiR = 120.0;
+float KdR = 20.0;
 
 //velocity debugging
 float currTime = 0.0;
@@ -47,16 +47,29 @@ float lastRightSpeed = 0.0;
 float leftAvg;
 float rightAvg;
 
+//signage for offset
+float leftSign;
+float rightSign;
+
 //to drive along a linear path, count the amount of times you need to 
 void drive(float distance){ //input of distance in meters
   float rotations = distance/(D*PI);
     Serial.println(rotations);
   //get current motor positions
   currLeft = wheelLeft.read_feedback();
-  currRight = wheelRight.read_feedback(); 
+  currRight = wheelRight.read_feedback();  
+  
   //move wheels
-  goalLeft = currLeft + rotations*360.0 + 10.0;
-  goalRight = currRight - rotations*360.0 - 10.0; //compensating for observed constant 10.0 position offset 
+  goalLeft = currLeft + rotations*360.0;
+  goalRight = currRight - rotations*360.0; //compensating for observed constant 10.0 position offset
+
+  //offset signage calc
+  leftSign = goalLeft/abs(goalLeft);
+  rightSign = goalRight/abs(goalRight);
+
+  //offset calc
+  goalLeft += (leftSign * 15.0);
+  goalRight += (rightSign * 15.0);
 
   Serial.print("Left Goal: ");
   Serial.print(goalLeft);
@@ -73,10 +86,20 @@ void turn(float angleTurn){
   Serial.println(rotations);
   //get current motor positions
   currLeft = wheelLeft.read_feedback();
-  currRight = wheelRight.read_feedback(); 
+  currRight = wheelRight.read_feedback();
+   
   //move wheels
-  goalLeft = currLeft + rotations*360.0;
-  goalRight = currRight + rotations*360.0;
+  goalLeft = currLeft + rotations*360.0 + 15;
+  goalRight = currRight - rotations*360.0 - 15; //compensating for observed constant 10.0 position offset
+
+  //offset signage calc
+  leftSign = goalLeft/abs(goalLeft);
+  rightSign = goalRight/abs(goalRight);
+//
+//  //offset calc
+//  goalLeft += (leftSign * 15.0);
+//  goalRight += (rightSign * 15.0);
+  
   wheelLeft.write_angle(goalLeft);
   wheelRight.write_angle(goalRight);
 }
@@ -89,7 +112,7 @@ void stop(){ //stop the  motors
 void waitForCompletion(unsigned long timestep){ //blocking timer to allow us allow motors to reach goal position
   unsigned long start = millis();
     while ((millis() - start) < timestep) {
-      //printWheelStats();
+      printWheelStats();
       if (checkReached()) {
         Serial.println("goal reached!");
         Serial.print("Left diff: "); Serial.print(goalLeft - wheelLeft.read_feedback());
@@ -150,7 +173,7 @@ void setup() {
   wheelLeft.tune_pos_pid(KpL, KiL, KdL); //Set position controller gains
   
   wheelRight.begin(); 
-  wheelRight.tune_pos_pid(KpL, KiL, KdL); //Set position controller gains
+  wheelRight.tune_pos_pid(KpR, KiR, KdR); //Set position controller gains
 
   delay(3000);
 
@@ -180,7 +203,7 @@ void setup() {
 
 void loop() {
 
-  printWheelStats();
+  //printWheelStats();
    delay(20);
 
 }
