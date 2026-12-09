@@ -27,21 +27,22 @@ float KdR = 0.0;
 
 unsigned long initTime = 0;
 
-//to drive along a linear path, count the amount of times you need to 
 void drive(float distance){
   initTime =  millis();
   while (((D*PI*(RPM/60.0))*((millis()-initTime)/1000.0)) < distance) { //while the travelled distance is less than the desired distance
     wheelLeft.write_rpm(RPM);
     wheelRight.write_rpm(RPM);
+    //printWheelStats();
   }
   stop();
 }
 
 void turn(float angleTurn){
   initTime =  millis();
-  while (((((RPM/60.0)*D)/W)*((millis()-initTime)/1000)) < angleTurn) { //while the traveled turn angle is less than the desired turn angle
+  while (((((RPM/60.0)*D*360.0)/W)*((millis()-initTime)/1000.0)) < angleTurn) { //while the traveled turn angle is less than the desired turn angle
     wheelLeft.write_rpm(RPM);
-    wheelLeft.write_rpm(-RPM);
+    wheelRight.write_rpm(-RPM);
+    //printWheelStats();
   }
   stop();
 }
@@ -78,17 +79,14 @@ void setup() {
   //first 1m leg
   Serial.println("driving 1m forward...");
   drive(MAX_DISTANCE);
-  stop();
 
   //180-degree turn
   Serial.println("turning 180 degrees...");
   turn(MAX_ANGLE);
-  stop();
 
   //second 1m leg back
   Serial.println("driving 1m back...");
   drive(MAX_DISTANCE);
-  stop();
 
   Serial.println("sequence finished!");
 }
