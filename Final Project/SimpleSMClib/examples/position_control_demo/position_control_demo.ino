@@ -7,7 +7,7 @@ SimpleSmartMotor motor(Wire,0x0A); // Declare motor object
 float target_angle=360.0f * 5; // Set target angle [deg]
 
 void setup() {
-    Serial.begin(9600);
+    Serial.begin(115200);
     while(!Serial);
 
     Wire.begin(); // Init master i2c device
