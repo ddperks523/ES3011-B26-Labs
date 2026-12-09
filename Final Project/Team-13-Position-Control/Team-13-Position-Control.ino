@@ -9,17 +9,6 @@
 #include <feedback.h>
 #include <args_set_pid_gains.h>
 
-#include <args_write_target.h>
-#include <smcop.h>
-#include <simplesmartmotor.h>
-#include <return_modes.h>
-#include <pid_gains.h>
-#include <control_modes.h>
-#include <args_set_return_mode.h>
-#include <smc_header.h>
-#include <feedback.h>
-#include <args_set_pid_gains.h>
-
 #include <Arduino.h>
 #include <simplesmartmotor.h>
 #include <Wire.h>
