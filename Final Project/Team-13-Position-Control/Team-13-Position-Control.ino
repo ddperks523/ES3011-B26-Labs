@@ -1,3 +1,25 @@
+#include <args_write_target.h>
+#include <smcop.h>
+#include <simplesmartmotor.h>
+#include <return_modes.h>
+#include <pid_gains.h>
+#include <control_modes.h>
+#include <args_set_return_mode.h>
+#include <smc_header.h>
+#include <feedback.h>
+#include <args_set_pid_gains.h>
+
+#include <args_write_target.h>
+#include <smcop.h>
+#include <simplesmartmotor.h>
+#include <return_modes.h>
+#include <pid_gains.h>
+#include <control_modes.h>
+#include <args_set_return_mode.h>
+#include <smc_header.h>
+#include <feedback.h>
+#include <args_set_pid_gains.h>
+
 #include <Arduino.h>
 #include <simplesmartmotor.h>
 #include <Wire.h>
@@ -12,38 +34,59 @@ float carLength = (19.5)/100.0;
 
 //define left motor + related parameters
 SimpleSmartMotor wheelLeft(Wire,0x0B);
-float KpL = 5.5;
-float KiL = 0.5;
-float KdL = 1.5;
+float KpL = 20.5;
+float KiL = 1.0;
+float KdL = 2.0;
 float currLeft = 0.0; //current position of left wheel
 float goalLeft = 0.0;
 
 //define right motor + related parameters
 SimpleSmartMotor wheelRight(Wire,0x0A);
-float KpR = 1.5;
-float KiR = 0.5;
-float KdR = 3.5;
+float KpR = 20.5;
+float KiR = 0.1;
+float KdR = 1.0;
 float currRight = 0.0; //current position of right wheel
 float goalRight = 0.0;
 
-float TOLERANCE = 50.0; //angle tolerance
+float TOLERANCE = 20.0; //angle tolerance
 unsigned long TIMESTEP = 10000; //timeout, in ms
+
+//velocity debugging
+float currTime = 0.0;
+float lastTime = 0.0;
+float lastLeft = 0.0;
+float lastRight = 0.0;
+float deltaTime;
+float presentLeft;
+float presentRight;
+float leftSpeed;
+float rightSpeed;
+float lastLeftSpeed = 0.0;
+float lastRightSpeed = 0.0;
+float leftAvg;
+float rightAvg;
 
 //to drive along a linear path, count the amount of times you need to 
 void drive(float distance){ //input of distance in meters
   float rotations = distance/(wheelDiameter * PI);
+    Serial.println(rotations);
   //get current motor positions
   currLeft = wheelLeft.read_feedback();
   currRight = wheelRight.read_feedback(); 
   //move wheels
   goalLeft = currLeft + rotations*360.0;
   goalRight = currRight - rotations*360.0;
+    Serial.print("Left Goal:"); Serial.println(goalLeft);
+    Serial.print("Left Current:"); Serial.println(currLeft);
+    Serial.print("Right Goal:"); Serial.println(goalRight);
+    Serial.print("Right Current:"); Serial.println(currRight);
   wheelLeft.write_angle(goalLeft);
   wheelRight.write_angle(goalRight);
 }
 
 void turn(float angleTurn){
   float rotations = (trackWidth/wheelDiameter) * (angleTurn/360.0);
+  //Serial.println(rotations);
   //get current motor positions
   currLeft = wheelLeft.read_feedback();
   currRight = wheelRight.read_feedback(); 
@@ -62,7 +105,7 @@ void stop(){ //stop the  motors
 void waitForCompletion(unsigned long timestep){ //blocking timer to allow us allow motors to reach goal position
   unsigned long start = millis();
     while ((millis() - start) < timestep) {
-      //printWheelStats();
+      printWheelStats();
       if (checkReached()) {
         Serial.println("goal reached!");
         delay(200);
@@ -74,19 +117,40 @@ void waitForCompletion(unsigned long timestep){ //blocking timer to allow us all
 }
 
 bool checkReached(){
-  return (abs(wheelLeft.read_feedback() - goalLeft) < TOLERANCE && abs(wheelRight.read_feedback() - goalRight) < TOLERANCE);
+  return (fabs(wheelLeft.read_feedback() - goalLeft) < TOLERANCE && fabs(wheelRight.read_feedback() - goalRight) < TOLERANCE);
 }
 
 void printWheelStats(){
+  currTime = millis();
+  deltaTime = currTime - lastTime;
+  presentLeft = wheelLeft.read_feedback();
+  presentRight = wheelRight.read_feedback();
+
+  leftSpeed = (presentLeft - lastLeft) / deltaTime;
+  rightSpeed = (presentRight - lastRight) / deltaTime;
+
+  leftAvg = (leftSpeed + lastLeftSpeed) / 2.0;
+  rightAvg = (rightSpeed + lastRightSpeed) / 2.0;
+  
   Serial.print("Left Goal: ");
   Serial.print(goalLeft);
   Serial.print(" | Left Current: ");
-  Serial.print(wheelLeft.read_feedback());
+  Serial.print(presentLeft);
+  Serial.print(" | Left Avg Speed: ");
+  Serial.print(leftAvg);
 
   Serial.print(" || Right Goal: ");
   Serial.print(goalRight);
   Serial.print(" | Right Current: ");
-  Serial.println(wheelRight.read_feedback());
+  Serial.print(presentRight);
+  Serial.print(" | Right Avg Speed: ");
+  Serial.println(rightAvg);
+  
+  lastTime = currTime;
+  lastLeft = presentLeft;
+  lastRight = presentRight;
+  lastLeftSpeed = leftSpeed;
+  lastRightSpeed = rightSpeed;
 }
 
 void setup() {
@@ -101,6 +165,8 @@ void setup() {
   wheelRight.tune_pos_pid(KpR, KiR, KdR); //Set position controller gains
 
   delay(3000);
+
+  stop();
 
   //first 1m leg
   Serial.println("driving 1m forward...");
@@ -125,6 +191,8 @@ void setup() {
 }
 
 void loop() {
-  printWheelStats();
-  delay(20);
+
+  //printWheelStats();
+  // delay(20);
+
 }
