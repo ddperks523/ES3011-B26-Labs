@@ -5,8 +5,8 @@
 #define MAX_DISTANCE 1.0 //will never need to travel more than 1 meter
 #define MAX_ANGLE 180 //will never need to turn more than 180 degrees
 #define MAX_RPM 40.0 //maximum wheel speed
-#define MIN_RPM 5.0 //minimum wheel speed
-#define RAMP_RATE 5.0 //absolute value of slope of RPM ramp
+#define MIN_RPM 10.0 //minimum wheel speed
+#define RAMP_RATE 3.0 //absolute value of slope of RPM ramp
 // #define T_STEADY //time velocity will be steady at max velocity
 // #define T_RAMP //time velocity will be ramping up/down
 // #define TOLERANCE = 2.0; //RPM tolerance
@@ -16,19 +16,19 @@
 
 //define left motor + related parameters
 SimpleSmartMotor wheelLeft(Wire,0x0B);
-float KpL = 100.0;
-float KiL = 8.0;
-float KdL = 0.1;
-float currLeft = 0.0; //current position of left wheel
-float goalLeft = 0.0;
+float KpL = 8.0;
+float KiL = 2.0;
+float KdL = 0.2;
+float currLeft = 0.0; //current velocity of left wheel
+float goalLeft = 0.0; //goal velocity of left wheel
 
 //define right motor + related parameters
 SimpleSmartMotor wheelRight(Wire,0x0A);
-float KpR = 100.0;
-float KiR = 8.0;
-float KdR = 0.1;
-float currRight = 0.0; //current position of right wheel
-float goalRight = 0.0;
+float KpR = 3.0;
+float KiR = 3.5;
+float KdR = 0.6;
+float currRight = 0.0; //current velocity of right wheel
+float goalRight = 0.0; //goal velocity of right wheel
 
 struct VelocityProfile {
   float tRamp; //time to ramp up/dpwm
@@ -102,8 +102,11 @@ void move(float leftRevs, float rightRevs) {
     }
 
     float RPM = evalProfile(tSec, prof);
-    wheelLeft.write_rpm(RPM * lScale);
-    wheelRight.write_rpm(RPM * rScale);
+    goalLeft = RPM*lScale;
+    goalRight = RPM*rScale;
+    printWheelStats();
+    wheelLeft.write_rpm(goalLeft);
+    wheelRight.write_rpm(goalRight);
     delay(20);
   }
 
@@ -170,6 +173,6 @@ void setup() {
 }
 
 void loop() {
-  printWheelStats();
-  delay(20);
+  //printWheelStats();
+  //delay(20);
 }
