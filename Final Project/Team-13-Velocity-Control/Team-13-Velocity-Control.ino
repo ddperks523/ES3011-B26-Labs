@@ -16,17 +16,17 @@
 
 //define left motor + related parameters
 SimpleSmartMotor wheelLeft(Wire,0x0B);
-float KpL = 3.5;
-float KiL = 0.5;
-float KdL = 1.5;
+float KpL = 100.0;
+float KiL = 8.0;
+float KdL = 0.1;
 float currLeft = 0.0; //current position of left wheel
 float goalLeft = 0.0;
 
 //define right motor + related parameters
 SimpleSmartMotor wheelRight(Wire,0x0A);
-float KpR = 1.5;
-float KiR = 0.5;
-float KdR = 3.5;
+float KpR = 100.0;
+float KiR = 8.0;
+float KdR = 0.1;
 float currRight = 0.0; //current position of right wheel
 float goalRight = 0.0;
 

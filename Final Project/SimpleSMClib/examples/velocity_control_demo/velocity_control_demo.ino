@@ -2,12 +2,12 @@
 #include <Wire.h>
 #include <simplesmartmotor.h>
 
-SimpleSmartMotor motor(Wire,0x0A); // Declare motor object
+SimpleSmartMotor motor(Wire,0x0B); // Declare motor object
 
-float target_speed= 60.0f; // Set target speed [rpm]
+float target_speed= 40.0f; // Set target speed [rpm]
 
 void setup() {
-    Serial.begin(9600);
+    Serial.begin(115200);
     while(!Serial);
 
     Wire.begin(); // Init master i2c device
@@ -15,7 +15,7 @@ void setup() {
 
     motor.write_rpm(0.0f); // Stop motor
 
-    motor.tune_vel_pid(1.0f,0.0f,0.0f); //  Set velocity controller gains
+    motor.tune_vel_pid(100.0f,8.0f,0.1f); //  Set velocity controller gains
 
     delay(5000); // Wait for 5 seconds
 
