@@ -3,7 +3,7 @@
 #include <Wire.h>
 
 #define MAX_DISTANCE 1.0 //will never need to travel more than 1 meter
-#define MAX_ANGLE 180.0 //will never need to turn more than 180 degrees
+#define MAX_ANGLE 250.0 //will never need to turn more than 180 degrees
 #define TOLERANCE 15.0 //linear drive tolerance
 #define ANG_TOLERANCE 8.0 //angle tolerance
 #define D 0.07 // wheel diameter in m
@@ -23,15 +23,15 @@ float currRight = 0.0; //current position of right wheel
 float goalRight = 0.0;
 
 //Position PID coefficients
-float KpL = 6.0;
-float KiL = 6.0;
-float KdL = 0.0;
+float KpL = 3.0;
+float KiL = 3.0;
+float KdL = 0.2;
 
 
 //Position PID coefficients
-float KpR = 6.0;
-float KiR = 6.0;
-float KdR = 0.0;
+float KpR = 3.0;
+float KiR = 3.0;
+float KdR = 0.2;
 
 //velocity debugging
 float currTime = 0.0;
