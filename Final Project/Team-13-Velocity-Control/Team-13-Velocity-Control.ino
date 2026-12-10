@@ -5,8 +5,8 @@
 #define MAX_DISTANCE 1.0 //will never need to travel more than 1 meter
 #define MAX_ANGLE 180 //will never need to turn more than 180 degrees
 #define MAX_RPM 40.0 //maximum wheel speed in RPM
-#define MIN_RPM 5.0 //minimum wheel speed in RPM
-#define RAMP_RATE 15.0 //absolute value of slope of RPM (RPM/sec)
+#define MIN_RPM 10.0 //minimum wheel speed in RPM
+#define RAMP_RATE 12.0 //absolute value of slope of RPM (RPM/sec)
 #define D 0.07 // wheel diameter in m
 #define W 0.115 //track width
 #define L 0.195 //length of vehicle
@@ -17,7 +17,7 @@ float currLeft = 0.0; //current velocity of left wheel
 float goalLeft = 0.0; //goal velocity of left wheel
 //Velocity PID coefficients
 float KpL = 1.0;
-float KiL = 6.0;
+float KiL = 12.0;
 float KdL = 0.0;
 
 //define right motor + related parameters
@@ -26,7 +26,7 @@ float currRight = 0.0; //current velocity of right wheel
 float goalRight = 0.0; //goal velocity of right wheel
 //Velocity PID coefficients
 float KpR = 1.0;
-float KiR = 6.0;
+float KiR = 12.0;
 float KdR = 0.0;
 
 struct VelocityProfile {

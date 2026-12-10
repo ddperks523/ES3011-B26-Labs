@@ -3,8 +3,8 @@
 #include <Wire.h>
 
 #define MAX_DISTANCE 1.0 //will never need to travel more than 1 meter
-#define MAX_ANGLE 200 //will never need to turn more than 180 degrees
-#define RPM 30.0 //maximum wheel speed in RPM
+#define MAX_ANGLE 210.0//will never need to turn more than 180 degrees
+#define RPM 25.0 //maximum wheel speed in RPM
 #define D 0.07 // wheel diameter in m
 #define W 0.115 //track width
 #define L 0.195 //length of vehicle
@@ -13,16 +13,16 @@
 SimpleSmartMotor wheelLeft(Wire,0x0B);
 float currLeft = 0.0; //current velocity of left wheel
 float goalLeft = 0.0; //goal velocity of left wheel
-float KpL = 1.0;
-float KiL = 12.0;
+float KpL = 2.0;
+float KiL = 14.0;
 float KdL = 0.0;
 
 //define right motor + related parameters
 SimpleSmartMotor wheelRight(Wire,0x0A);
 float currRight = 0.0; //current velocity of right wheel
 float goalRight = 0.0; //goal velocity of right wheel
-float KpR = 1.0;
-float KiR = 12.0;
+float KpR = 2.0;
+float KiR = 14.0;
 float KdR = 0.0;
 
 unsigned long initTime = 0;
@@ -74,7 +74,7 @@ void setup() {
   wheelLeft.tune_vel_pid(KpL, KiL, KdL); //Set velocity controller gains
   wheelRight.tune_vel_pid(KpR, KiR, KdR); //Set velocity controller gains
 
-  delay(3000);
+  delay(7000);
 
   //first 1m leg
   Serial.println("driving 1m forward...");
