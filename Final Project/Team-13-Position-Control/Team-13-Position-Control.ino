@@ -23,15 +23,15 @@ float currRight = 0.0; //current position of right wheel
 float goalRight = 0.0;
 
 //Position PID coefficients
-float KpL = 120.0;
-float KiL = 120.0;
-float KdL = 20.0;
+float KpL = 6.0;
+float KiL = 6.0;
+float KdL = 0.0;
 
 
 //Position PID coefficients
-float KpR = 120.0;
-float KiR = 120.0;
-float KdR = 20.0;
+float KpR = 6.0;
+float KiR = 6.0;
+float KdR = 0.0;
 
 //velocity debugging
 float currTime = 0.0;
