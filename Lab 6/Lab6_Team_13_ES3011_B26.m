@@ -273,7 +273,7 @@ hold off;
 J = 3.23*10^(-6); %rotor moment of inertia [kg*m^2]
 b = 3.51*10^(-6); %motor friction coefficient [N*s/m]
 K = 0.0275; %electric force/motor torque coefficient [V/rad/sec]
-R = 4; %resistance [Ohm]
+R = 4.0; %resistance [Ohm]
 L = 2.75*10^(-6); %inductance [H]
 
 % Create time array
@@ -282,12 +282,12 @@ dt = 0.001; %time step [s]
 t = 0:dt:T; %time array [t]
 
 % Initialize P
-KpA = pid(1);
-KpB = pid(10);
-KpC = pid(50);
+KpA = pid(1.0);
+KpB = pid(10.0);
+KpC = pid(50.0);
 
 % Create transfer function
-num = k; %numerator
+num = K; %numerator
 denom = [J*L (J*R+L*b) (R*b + K^2) 0]; %denominator
 OL = tf(num, denom); %create transfer function scaled for input
 
@@ -390,7 +390,7 @@ transient = stepinfo(tunedCL, 'SettlingTimeThreshold', 0.02, 'RiseTimeLimits', [
 nexttile;
 axis([0 5 0 5]);
 axis off;
-transientProps = "Step Response Transient Properties For K_p = 1"+newline... 
+transientProps = "Step Response Transient Properties For PID Controller"+newline... 
     +"2% Settling Time t_s (seconds): "+num2str(transient.SettlingTime)+newline...
     +"Rise Time t_r (seconds): " + num2str(transient.RiseTime)+newline...
     +"Peak Time t_p (seconds): " + num2str(transient.PeakTime)+newline...

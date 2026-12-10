@@ -29,7 +29,6 @@ float KpR = 10.0;
 float KiR = 60.0;
 float KdR = 0.0;
 
-
 struct VelocityProfile {
   float tRamp; //time to ramp up/dpwm
   float tCruise; //time for constant rpm
