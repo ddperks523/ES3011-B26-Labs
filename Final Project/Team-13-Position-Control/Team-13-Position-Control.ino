@@ -11,7 +11,6 @@
 #define L 0.195 //length of vehicle
 unsigned long TIMESTEP = 8000; //timeout, in ms; mostly a failsafe, with good tuning this should never be hit
 
-
 //define left motor + related parameters
 SimpleSmartMotor wheelLeft(Wire,0x0B);
 float currLeft = 0.0; //current position of left wheel

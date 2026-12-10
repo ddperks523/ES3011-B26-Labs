@@ -49,7 +49,7 @@ VelocityProfile veloProfileBuild(float revs, float maxRPM, float accel){ //const
     prof.tRamp = 0.0f;
     prof.tCruise = 0.0f;
     prof.tTotal = 0.0f;
-    return prof;
+    return profile;
   }
 
   if (revs < (2.0 * rampRevs)) {
@@ -66,7 +66,7 @@ VelocityProfile veloProfileBuild(float revs, float maxRPM, float accel){ //const
     prof.tCruise = (revs - 2.0 * rampRevs) / vMax;
     prof.tTotal = 2.0 * prof.tRamp + prof.tCruise;
   }
-  return prof;
+  return profile;
 }
 
 float evalProfile(float elapsedSec, const VelocityProfile &prof) {
