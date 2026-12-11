@@ -3,10 +3,10 @@
 #include <Wire.h>
 
 #define MAX_DISTANCE 1.0 //will never need to travel more than 1 meter
-#define MAX_ANGLE 180 //will never need to turn more than 180 degrees
-#define MAX_RPM 40.0 //maximum wheel speed in RPM
+#define MAX_ANGLE 180.0 //will never need to turn more than 180 degrees
+#define MAX_RPM 70.0 //maximum wheel speed in RPM
 #define MIN_RPM 10.0 //minimum wheel speed in RPM
-#define RAMP_RATE 12.0 //absolute value of slope of RPM (RPM/sec)
+#define RAMP_RATE 10.0 //absolute value of slope of RPM (RPM/sec)
 #define D 0.07 // wheel diameter in m
 #define W 0.115 //track width
 #define L 0.195 //length of vehicle
@@ -36,77 +36,142 @@ struct VelocityProfile {
   float peakRPM; //maxRPM
 };
 
-VelocityProfile veloProfileBuild(float revs, float maxRPM, float accel){ //construct the velocity profile
-  float a = accel/60.0; // rev/s^2
-  float vMax = maxRPM/60.0; // rev/s
-  float rampRevs = (vMax * vMax)/a;
+float currHeading = 0.0;
 
-  VelocityProfile prof;
-  if (revs < rampRevs) {
-    // Triangular profile when distance is too short to reach maxRPM
+VelocityProfile veloProfileBuild(float revs, float maxRPM, float accel){ //construct the velocity profile
+  float a = accel / 60.0;      // rev/s^2
+  float vMax = maxRPM / 60.0;    // rev/s
+  float rampRevs = (vMax * vMax) / (2.0 * a); // revolutions for ONE ramp (accel or decel)
+
+  VelocityProfile profile;
+  if (revs <= 0.0f || a <= 0.0f || vMax <= 0.0f) {
+    prof.peakRPM = 0.0f;
+    prof.tRamp = 0.0f;
+    prof.tCruise = 0.0f;
+    prof.tTotal = 0.0f;
+    return profile;
+  }
+
+  if (revs < (2.0 * rampRevs)) {
+    // Triangular profile: 2 * (0.5 * vPeak * tRamp) = revs, with tRamp = vPeak / a
     float vPeak = sqrtf(revs * a);
     prof.peakRPM = vPeak * 60.0;
-    prof.tRamp = vPeak/a;
+    prof.tRamp = vPeak / a;
     prof.tCruise = 0.0;
-    prof.tTotal = 2.0*prof.tRamp;
+    prof.tTotal = 2.0 * prof.tRamp;
   } else {
     // Trapezoidal profile
     prof.peakRPM = maxRPM;
-    prof.tRamp = vMax/a;
-    prof.tCruise = (revs - rampRevs)/vMax;
+    prof.tRamp = vMax / a;
+    prof.tCruise = (revs - 2.0 * rampRevs) / vMax;
     prof.tTotal = 2.0 * prof.tRamp + prof.tCruise;
   }
-  return prof;
+  return profile;
 }
 
 float evalProfile(float elapsedSec, const VelocityProfile &prof) {
-  if (elapsedSec <= 0.0 || elapsedSec >= prof.tTotal) {
+if (elapsedSec <= 0.0 || elapsedSec >= prof.tTotal || prof.tTotal <= 0.0) {
     return 0.0;
   }
 
-  //evaluate RPM based on where in profile motion is in
   float rawRPM = 0.0;
   if (elapsedSec < prof.tRamp) {
-    rawRPM = prof.peakRPM * (elapsedSec/prof.tRamp);
+    // Accelerate smoothly from 0 to peakRPM
+    rawRPM = prof.peakRPM * (elapsedSec / prof.tRamp);
   } else if (elapsedSec < prof.tRamp + prof.tCruise) {
+    // Cruise at peakRPM
     rawRPM = prof.peakRPM;
   } else {
+    // Decelerate smoothly from peakRPM to 0 without going negative
     float decelElapsed = elapsedSec - prof.tRamp - prof.tCruise;
-    float fracRemaining = 1.0 - (decelElapsed / prof.tRamp);
-    rawRPM = prof.peakRPM * (fracRemaining > 0.0 ? fracRemaining : 0.0);
+    float decelProgress = decelElapsed / prof.tRamp;
+    if (decelProgress >= 1.0) {
+      return 0.0;
+    }
+    if (decelProgress < 0.0) {
+      decelProgress = 0.0;
+    }
+    rawRPM = prof.peakRPM * (1.0 - decelProgress);
   }
-  // Clamp RPM value
-  if (rawRPM > 0.0 && rawRPM < MIN_RPM) {
+
+  // Only clamp to MIN_RPM during ramp-up/cruise; let deceleration taper to 0
+  bool inDecel = (elapsedSec >= prof.tRamp + prof.tCruise);
+  if (!inDecel && rawRPM > 0.0 && rawRPM < MIN_RPM) {
     return (MIN_RPM < prof.peakRPM) ? MIN_RPM : prof.peakRPM;
   }
-  return rawRPM;
+  return (rawRPM > 0.0) ? rawRPM : 0.0;
 }
 
 void move(float leftRevs, float rightRevs) {
-  float maxRevs = max(abs(leftRevs), abs(rightRevs));
+  float targetLeftRevs = fabsf(leftRevs);
+  float targetRightRevs = fabsf(rightRevs);
+  float maxRevs = max(targetLeftRevs, targetRightRevs);
+
   VelocityProfile prof = veloProfileBuild(maxRevs, MAX_RPM, RAMP_RATE);
-  if ((prof.tTotal <= 0.0) || (maxRevs < pow(10, -5))) {
+  if ((prof.tTotal <= 0.0) || (maxRevs < pow(10.0, -5))) {
     stop();
+    delay(150);
     return;
   }
 
-  float lScale = leftRevs/maxRevs; //effectively 1
-  float rScale = rightRevs/maxRevs; //effectivel 1
+  float lScale = (targetLeftRevs > pow(10.0, -5)) ? (leftRevs / targetLeftRevs) : 0.0;
+  float rScale = (targetRightRevs > pow(10.0, -5)) ? (rightRevs / targetRightRevs) : 0.0;
+
+  float leftRevsDone = 0.0;
+  float rightRevsDone = 0.0;
 
   unsigned long startMs = millis();
+  unsigned long lastLoopMs = startMs;
+  const float maxDurationSec = prof.tTotal * 2.0 + 2.0;
+
   while (true) {
-    float tSec = (millis() - startMs)/1000.0;
-    if (tSec >= prof.tTotal) {
+    unsigned long nowMs = millis();
+    if (nowMs - lastLoopMs < LOOP_INTERVAL_MS) {
+      continue;
+    }
+
+    float dt = (nowMs - lastLoopMs) / 1000.0;
+    lastLoopMs = nowMs;
+    if (dt <= 0.0) {
+      continue;
+    }
+
+    float elapsedSec = (nowMs - startMs) / 1000.0;
+    if (elapsedSec >= maxDurationSec) {
       break;
     }
 
-    float RPM = evalProfile(tSec, prof);
-    goalLeft = RPM*lScale;
-    goalRight = RPM*rScale;
-    printWheelStats();
+    bool leftDone = (leftRevsDone >= targetLeftRevs);
+    bool rightDone = (rightRevsDone >= targetRightRevs);
+    if (leftDone && rightDone) {
+      break;
+    }
+
+    float fbLeftRPM = wheelLeft.read_feedback();
+    float fbRightRPM = wheelRight.read_feedback();
+
+    leftRevsDone += fabsf(fbLeftRPM / 60.0) * dt;
+    rightRevsDone += fabsf(fbRightRPM / 60.0) * dt;
+
+    leftDone = (leftRevsDone >= targetLeftRevs);
+    rightDone = (rightRevsDone >= targetRightRevs);
+    if (leftDone && rightDone) {
+      break;
+    }
+
+    float RPM = evalProfile(elapsedSec, prof);
+    if (elapsedSec >= prof.tTotal) {
+      float leftRem = targetLeftRevs - leftRevsDone;
+      float rightRem = targetRightRevs - rightRevsDone;
+      bool needsFinish = (!leftDone && leftRem > 0.01) || (!rightDone && rightRem > 0.01);
+      rpm = needsFinish ? CREEP_RPM : 0.0;
+    }
+
+    goalLeft = leftDone ? 0.0 : (RPM * lScale);
+    goalRight = rightDone ? 0.0 : (RPM * rScale);
+
     wheelLeft.write_rpm(goalLeft);
     wheelRight.write_rpm(goalRight);
-    delay(20);
   }
 
   stop();

@@ -3,14 +3,13 @@
 #include <Wire.h>
 
 #define MAX_DISTANCE 1.0 //will never need to travel more than 1 meter
-#define MAX_ANGLE 180.0 //will never need to turn more than 180 degrees
+#define MAX_ANGLE 250.0 //will never need to turn more than 180 degrees
 #define TOLERANCE 15.0 //linear drive tolerance
 #define ANG_TOLERANCE 8.0 //angle tolerance
 #define D 0.07 // wheel diameter in m
 #define W 0.115 //track width
 #define L 0.195 //length of vehicle
 unsigned long TIMESTEP = 8000; //timeout, in ms; mostly a failsafe, with good tuning this should never be hit
-
 
 //define left motor + related parameters
 SimpleSmartMotor wheelLeft(Wire,0x0B);
@@ -23,15 +22,15 @@ float currRight = 0.0; //current position of right wheel
 float goalRight = 0.0;
 
 //Position PID coefficients
-float KpL = 120.0;
-float KiL = 120.0;
-float KdL = 20.0;
+float KpL = 3.0;
+float KiL = 3.0;
+float KdL = 0.2;
 
 
 //Position PID coefficients
-float KpR = 120.0;
-float KiR = 120.0;
-float KdR = 20.0;
+float KpR = 3.0;
+float KiR = 3.0;
+float KdR = 0.2;
 
 //velocity debugging
 float currTime = 0.0;
