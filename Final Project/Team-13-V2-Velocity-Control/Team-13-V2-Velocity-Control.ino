@@ -3,7 +3,7 @@
 #include <Wire.h>
 
 #define MAX_DISTANCE 1.0 //will never need to travel more than 1 meter
-#define MAX_ANGLE 210.0//will never need to turn more than 180 degrees
+#define MAX_ANGLE 180.0//will never need to turn more than 180 degrees
 #define RPM 25.0 //maximum wheel speed in RPM
 #define D 0.07 // wheel diameter in m
 #define W 0.115 //track width
@@ -93,5 +93,5 @@ void setup() {
 
 void loop() {
   //printWheelStats();
-  //delay(20);
+  delay(20);
 }
