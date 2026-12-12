@@ -9,43 +9,23 @@
 #define D 0.07 // wheel diameter in m
 #define W 0.115 //track width
 #define L 0.195 //length of vehicle
-unsigned long TIMESTEP = 8000; //timeout, in ms; mostly a failsafe, with good tuning this should never be hit
+unsigned long TIMESTEP = 8000.0; //timeout, in ms; mostly a failsafe, with good tuning this should never be hit
 
 //define left motor + related parameters
 SimpleSmartMotor wheelLeft(Wire,0x0B);
+float KpL = 0.5;
+float KiL = 0.1;
+float KdL = 2.5;
 float currLeft = 0.0; //current position of left wheel
 float goalLeft = 0.0;
 
 //define right motor + related parameters
 SimpleSmartMotor wheelRight(Wire,0x0A);
+float KpR = 0.5;
+float KiR = 0.1;
+float KdR = 2.5;
 float currRight = 0.0; //current position of right wheel
 float goalRight = 0.0;
-
-//Position PID coefficients
-float KpL = 3.0;
-float KiL = 3.0;
-float KdL = 0.2;
-
-
-//Position PID coefficients
-float KpR = 3.0;
-float KiR = 3.0;
-float KdR = 0.2;
-
-//velocity debugging
-float currTime = 0.0;
-float lastTime = 0.0;
-float lastLeft = 0.0;
-float lastRight = 0.0;
-float deltaTime;
-float presentLeft;
-float presentRight;
-float leftSpeed;
-float rightSpeed;
-float lastLeftSpeed = 0.0;
-float lastRightSpeed = 0.0;
-float leftAvg;
-float rightAvg;
 
 //signage for offset
 float leftSign;
@@ -54,14 +34,13 @@ float rightSign;
 //to drive along a linear path, count the amount of times you need to 
 void drive(float distance){ //input of distance in meters
   float rotations = distance/(D*PI);
-    Serial.println(rotations);
   //get current motor positions
   currLeft = wheelLeft.read_feedback();
   currRight = wheelRight.read_feedback();  
   
   //move wheels
   goalLeft = currLeft + rotations*360.0;
-  goalRight = currRight - rotations*360.0; //compensating for observed constant 10.0 position offset
+  goalRight = currRight - rotations*360.0; 
 
   //offset signage calc
   leftSign = goalLeft/abs(goalLeft);
@@ -71,34 +50,23 @@ void drive(float distance){ //input of distance in meters
   goalLeft += (leftSign * 15.0);
   goalRight += (rightSign * 15.0);
 
-  Serial.print("Left Goal: ");
-  Serial.print(goalLeft);
-
-  Serial.print(" || Right Goal: ");
-  Serial.println(goalRight);
-
   wheelLeft.write_angle(goalLeft);
   wheelRight.write_angle(goalRight);
 }
 
 void turn(float angleTurn){
   float rotations = (W/D)*(angleTurn/360.0);
-  Serial.println(rotations);
   //get current motor positions
   currLeft = wheelLeft.read_feedback();
   currRight = wheelRight.read_feedback();
    
   //move wheels
   goalLeft = currLeft + rotations*360.0 + 15;
-  goalRight = currRight + rotations*360.0 - 15; //compensating for observed constant 10.0 position offset
+  goalRight = currRight + rotations*360.0 - 15; //compensating for observed constant 15.0 position offset
 
   //offset signage calc
   leftSign = goalLeft/abs(goalLeft);
   rightSign = goalRight/abs(goalRight);
-//
-//  //offset calc
-//  goalLeft += (leftSign * 15.0);
-//  goalRight += (rightSign * 15.0);
   
   wheelLeft.write_angle(goalLeft);
   wheelRight.write_angle(goalRight);
@@ -136,36 +104,15 @@ bool checkReached(bool isTurning){
 }
 
 void printWheelStats(){
-  currTime = millis();
-  deltaTime = currTime - lastTime;
-  presentLeft = wheelLeft.read_feedback();
-  presentRight = wheelRight.read_feedback();
-
-  leftSpeed = (presentLeft - lastLeft) / deltaTime;
-  rightSpeed = (presentRight - lastRight) / deltaTime;
-
-  leftAvg = (leftSpeed + lastLeftSpeed) / 2.0;
-  rightAvg = (rightSpeed + lastRightSpeed) / 2.0;
-  
   Serial.print("Left Goal: ");
   Serial.print(goalLeft);
   Serial.print(" | Left Current: ");
-  Serial.print(presentLeft);
-  Serial.print(" | Left Avg Speed: ");
-  Serial.print(leftAvg);
+  Serial.print(wheelLeft.read_feedback());
 
   Serial.print(" || Right Goal: ");
   Serial.print(goalRight);
   Serial.print(" | Right Current: ");
-  Serial.print(presentRight);
-  Serial.print(" | Right Avg Speed: ");
-  Serial.println(rightAvg);
-  
-  lastTime = currTime;
-  lastLeft = presentLeft;
-  lastRight = presentRight;
-  lastLeftSpeed = leftSpeed;
-  lastRightSpeed = rightSpeed;
+  Serial.println(wheelRight.read_feedback());
 }
 
 void setup() {
@@ -179,7 +126,7 @@ void setup() {
   wheelRight.begin(); 
   wheelRight.tune_pos_pid(KpR, KiR, KdR); //Set position controller gains
 
-  delay(3000);
+  delay(7000);
 
   stop();
 
@@ -206,7 +153,6 @@ void setup() {
 }
 
 void loop() {
-
   //printWheelStats();
    delay(20);
 
